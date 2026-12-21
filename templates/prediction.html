@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">MACHINE LEARNING MODULE</div><h1>Accident severity prediction</h1><p class="lead">Explore the model's estimated severity class for a hypothetical accident record with the selected attributes.</p></section>
+<div class="notice notice-amber"><span class="notice-icon">!</span><div><strong>Read this before using the prediction</strong><p>This is a severity classifier trained on reported accident records. It does not estimate crash probability and is not a real-time driving warning. Model probability outputs are not calibrated safety probabilities.</p></div></div>
+<section class="surface-card form-card">
+  <div class="card-heading"><div><div class="eyebrow">SCENARIO INPUT</div><h2>Accident record attributes</h2></div><span class="tag tag-neutral" id="predictionModelStatus">Checking model</span></div>
+  <form id="scenarioForm" class="scenario-grid">
+    <label>Day of week<select name="day_of_week" required><option value="">Select day</option><option value="1">Sunday</option><option value="2">Monday</option><option value="3">Tuesday</option><option value="4">Wednesday</option><option value="5">Thursday</option><option value="6">Friday</option><option value="7">Saturday</option></select></label>
+    <label>Time of accident<input type="time" name="time_of_accident" required value="18:30"></label>
+    <label>Location type<select name="location_type" required><option value="">Select location</option><option value="1">Urban</option><option value="2">Rural</option><option value="3">Unallocated</option></select></label>
+    <label>Chainage (km)<input type="number" name="chainage_km" required min="0" max="10000" step="0.001" placeholder="e.g. 187.6"></label>
+    <label>Road side<select name="roadside" required><option value="">Select side</option><option value="1">Left-hand side</option><option value="2">Right-hand side</option></select></label>
+    <label>Road feature<select name="road_feature" required><option value="">Select feature</option><option value="1">Single lane</option><option value="2">Two lanes</option><option value="3">3+ lanes, no central divider</option><option value="4">4+ lanes with central divider</option></select></label>
+    <label>Road condition / alignment<select name="road_condition" required><option value="">Select condition</option><option value="1">Straight road</option><option value="2">Slight curve</option><option value="3">Sharp curve</option><option value="4">Flat road</option><option value="5">Gentle incline</option><option value="6">Steep incline</option><option value="7">Hump</option><option value="8">Dip</option></select></label>
+    <label>Weather condition<select name="weather" required><option value="">Select weather</option><option value="1">Fine</option><option value="2">Mist / fog</option><option value="3">Cloud</option><option value="4">Light rain</option><option value="5">Heavy rain</option><option value="6">Hail / sleet</option><option value="7">Snow</option><option value="8">Strong wind</option><option value="9">Dust storm</option><option value="10">Very hot</option><option value="11">Very cold</option><option value="12">Other extraordinary conditions</option></select></label>
+    <label>Vehicle type involved<select name="vehicle_type" required><option value="">Select vehicle</option><option value="1">Car / Jeep / Van</option><option value="2">SUV</option><option value="3">Bus</option><option value="4">Mini bus</option><option value="5">Truck</option><option value="6">Two-wheeler</option><option value="7">Three-wheeler</option><option value="8">Cycle</option><option value="9">Pedestrian</option><option value="10">Tractor</option><option value="11">Unknown</option><option value="12">Animal</option><option value="13">Objects</option><option value="14">LCV</option><option value="15">MAV</option></select></label>
+    <div class="form-note"><b>Feature selection</b><p>Fields are based on the documented columns of the selected Indian highway accident dataset. Cause codes and the mostly-missing second-vehicle field are excluded from the baseline model.</p></div>
+    <button class="button button-primary" type="submit" id="predictButton">Predict recorded severity <span>→</span></button>
+  </form>
+  <p id="predictionMessage" class="form-feedback" role="status">Checking dataset and model readiness…</p>
+  <div id="predictionResult" class="prediction-result hidden" aria-live="polite"></div>
+</section>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/prediction.js') }}"></script>{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading heading-row">
+  <div><div class="eyebrow">ROAD SAFETY INTELLIGENCE</div><h1>Road safety, understood through data.</h1><p class="lead">Explore historical accident patterns and classify the severity of recorded accident scenarios.</p></div>
+  <a class="button button-primary" href="{{ url_for('prediction') }}">Open prediction tool <span>↗</span></a>
+</section>
+<div class="notice notice-blue"><span class="notice-icon">i</span><div><strong>Research scope</strong><p>The current model classifies severity <b>conditional on an accident record</b>. It does not estimate whether a crash will occur. A crash-occurrence model needs non-accident observations and traffic-exposure data.</p></div></div>
+<section class="metric-grid">
+  <article class="metric-card"><div class="metric-top"><span>Accident records loaded</span><span class="metric-symbol">▤</span></div><strong id="totalRecords">—</strong><small id="datasetStatus">Waiting for dataset connection</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Model status</span><span class="metric-symbol">⌘</span></div><strong class="metric-word" id="modelStatus">Not trained</strong><small>Random Forest severity classifier</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Held-out macro F1</span><span class="metric-symbol">◌</span></div><strong id="testScore">—</strong><small>Available after model evaluation</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Severity classes</span><span class="metric-symbol">◈</span></div><strong id="severityClasses">—</strong><small>Fatal, grievous, minor, no injury</small></article>
+</section>
+<section class="content-grid">
+  <article class="surface-card main-card">
+    <div class="card-heading"><div><div class="eyebrow">PROJECT WORKFLOW</div><h2>Build status</h2></div><span class="tag tag-neutral">Evidence-led workflow</span></div>
+    <div class="workflow-list">
+      <div class="workflow-item complete"><span class="step-number">01</span><div><strong>Application foundation</strong><p>Multi-page navigation, local Flask server and reusable page layout.</p></div><span class="step-state">Ready</span></div>
+      <div class="workflow-item current"><span class="step-number">02</span><div><strong>Dataset investigation</strong><p>Inspect columns, labels, missing values and data quality.</p></div><span class="step-state">In progress</span></div>
+      <div class="workflow-item"><span class="step-number">03</span><div><strong>Machine learning model</strong><p>Train and evaluate a severity classifier on held-out data.</p></div><span class="step-state">Next</span></div>
+      <div class="workflow-item"><span class="step-number">04</span><div><strong>Analytics and location views</strong><p>Connect charts and determine whether reliable mapping is possible.</p></div><span class="step-state">Planned</span></div>
+    </div>
+  </article>
+  <article class="surface-card side-card">
+    <div class="eyebrow">QUICK ACCESS</div><h2>Project modules</h2>
+    <a class="quick-link" href="{{ url_for('dataset') }}"><span class="quick-icon">▤</span><span><b>Dataset explorer</b><small>Upload and inspect the accident CSV</small></span><em>→</em></a>
+    <a class="quick-link" href="{{ url_for('analytics') }}"><span class="quick-icon">▥</span><span><b>Analytics & reports</b><small>Explore verified accident patterns</small></span><em>→</em></a>
+    <a class="quick-link" href="{{ url_for('model') }}"><span class="quick-icon">⌘</span><span><b>Model evaluation</b><small>Train and inspect the classifier</small></span><em>→</em></a>
+    <div class="small-callout"><b>Evidence first</b><p>Charts and model scores populate only from the uploaded dataset and actual held-out test results.</p></div>
+  </article>
+</section>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/overview.js') }}"></script>{% endblock %}

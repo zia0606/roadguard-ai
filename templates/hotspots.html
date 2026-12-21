@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading"><div class="eyebrow">GEOGRAPHIC ANALYSIS</div><h1>Accident hotspots</h1><p class="lead">Check whether the available accident data supports a defensible geographic hotspot map.</p></section>
+<div class="notice notice-amber"><span class="notice-icon">!</span><div><strong>Location quality comes first</strong><p>A map requires latitude/longitude or a reliable road-segment identifier. A chainage value alone is not enough when records from different highway stretches are combined.</p></div></div>
+<section class="surface-card map-card">
+  <div id="hotspotState" class="map-readiness">
+    <div class="map-readiness-icon">◎</div>
+    <div><h2>Checking location fields</h2><p>Upload the accident dataset to inspect its geographic coverage.</p></div>
+  </div>
+  <div class="map-explainer">
+    <h3>Why the map may be unavailable</h3>
+    <p>The selected Indian highway CSV includes a chainage-in-kilometres field, but it does not provide latitude/longitude or a separate highway-segment ID. Chainage positions from different roads can overlap, so plotting them as a single map could misrepresent the locations.</p>
+    <p>We will enable map visualisation only if a verified geocoded dataset or reliable route-segment mapping becomes available.</p>
+  </div>
+</section>
+{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='js/hotspots.js') }}"></script>{% endblock %}

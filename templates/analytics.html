@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading heading-row"><div><div class="eyebrow">HISTORICAL DATA ANALYSIS</div><h1>Analytics & reports</h1><p class="lead">Explore how recorded accident severity varies across time, weather, weekdays and vehicle categories.</p></div><a class="button button-secondary" href="{{ url_for('dataset') }}">Manage dataset ↗</a></section>
+<div id="analyticsNotice" class="notice notice-blue"><span class="notice-icon">i</span><div><strong>Charts are data-driven</strong><p>Upload the accident CSV to populate these charts. No example values are presented as real statistics.</p></div></div>
+<section class="chart-grid analytics-grid">
+  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">SEVERITY DISTRIBUTION</div><h2>Recorded severity classes</h2></div></div><div class="chart-wrap"><canvas id="severityChart"></canvas></div><p class="chart-caption">Counts of records in each documented severity class.</p></article>
+  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">WEATHER PROFILE</div><h2>Records by weather</h2></div></div><div class="chart-wrap"><canvas id="weatherChart"></canvas></div><p class="chart-caption">Weather codes are displayed using the dataset codebook.</p></article>
+  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">TIME PATTERN</div><h2>Records by time of day</h2></div></div><div class="chart-wrap"><canvas id="timeChart"></canvas></div><p class="chart-caption">Buckets: morning, afternoon, evening and night.</p></article>
+  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">VEHICLE PROFILE</div><h2>Primary vehicle involved</h2></div></div><div class="chart-wrap"><canvas id="vehicleChart"></canvas></div><p class="chart-caption">Vehicle category is the first recorded vehicle field (V1).</p></article>
+</section>
+{% endblock %}
+{% block page_scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script src="{{ url_for('static', filename='js/analytics.js') }}"></script>{% endblock %}

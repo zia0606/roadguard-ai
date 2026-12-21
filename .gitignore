@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+data/road_accidents.csv
+data/road_accidents_upload.tmp
+models/*.joblib
+reports/*.json
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

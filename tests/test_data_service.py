@@ -1,0 +1,43 @@
+import pandas as pd
+
+from services.data_service import analytics_summary, dataset_summary, dataset_preview, validate_dataset
+from tests.helpers import synthetic_accidents
+
+
+def test_dataset_schema_and_summary():
+    df = synthetic_accidents(4)
+    assert validate_dataset(df) == []
+    summary = dataset_summary(df)
+    assert summary["loaded"] is True
+    assert summary["rows"] == 16
+    assert summary["severity_classes"] == 4
+    assert summary["has_coordinates"] is False
+    assert summary["map_ready"] is False
+
+
+def test_missing_required_columns_are_reported():
+    df = synthetic_accidents(2).drop(columns=["Accident_Severity_C", "Weather_Conditions_H"])
+    missing = validate_dataset(df)
+    assert "Accident_Severity_C" in missing
+    assert "Weather_Conditions_H" in missing
+
+
+def test_exact_duplicates_are_reported_and_collapsed_for_analysis():
+    df = synthetic_accidents(2)
+    duplicated = pd.concat([df, df.iloc[[0, 1]]], ignore_index=True)
+
+    summary = dataset_summary(duplicated)
+    assert summary["rows"] == 10
+    assert summary["analysis_rows"] == 8
+    assert summary["duplicate_rows"] == 2
+    assert summary["duplicate_percent"] == 20.0
+    assert sum(item["count"] for item in summary["severity_distribution"]) == 8
+    assert sum(item["count"] for item in summary["raw_severity_distribution"]) == 10
+
+    preview = dataset_preview(duplicated, limit=20)
+    assert preview["total_rows"] == 10
+    assert preview["analysis_rows"] == 8
+    assert len(preview["rows"]) == 8
+
+    analytics = analytics_summary(duplicated)
+    assert sum(item["count"] for item in analytics["severity"]) == 8

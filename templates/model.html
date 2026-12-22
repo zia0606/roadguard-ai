@@ -1,17 +1,50 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-heading heading-row"><div><div class="eyebrow">MODEL TRANSPARENCY</div><h1>Model evaluation</h1><p class="lead">Train the Random Forest baseline and inspect its performance on a held-out test set.</p></div><button class="button button-primary" id="trainModelButton" type="button">Train & evaluate model <span>→</span></button></section>
-<div class="notice notice-blue"><span class="notice-icon">i</span><div><strong>Reproducible experiment</strong><p>Training uses a stratified 80/20 split with a fixed random seed. Metrics below are populated only after the model has been trained locally. Results should be interpreted alongside class-level performance and data limitations.</p></div></div>
-<p id="trainingMessage" class="form-feedback" role="status">Checking model status…</p>
-<section class="metric-grid eval-metrics">
-  <article class="metric-card"><span>Accuracy</span><strong id="metricAccuracy">—</strong><small>Correct predictions / test rows</small></article>
-  <article class="metric-card"><span>Macro precision</span><strong id="metricPrecision">—</strong><small>Average precision across classes</small></article>
-  <article class="metric-card"><span>Macro recall</span><strong id="metricRecall">—</strong><small>Average recall across classes</small></article>
-  <article class="metric-card"><span>Macro F1-score</span><strong id="metricF1">—</strong><small>Unweighted class-wise F1 average</small></article>
+<section class="page-heading model-page-heading">
+  <div class="eyebrow">EXPERIMENT LOG / 06</div>
+  <div class="heading-row"><div><h1>Measure the baseline.</h1><p class="lead">Train the Random Forest classifier and inspect its held-out performance before interpreting any prediction.</p></div><button class="button button-primary" id="trainModelButton" type="button">Run training experiment <span>→</span></button></div>
 </section>
-<section class="content-grid">
-  <article class="surface-card"><div class="card-heading"><div><div class="eyebrow">ERROR ANALYSIS</div><h2>Confusion matrix</h2></div><span class="tag tag-neutral" id="matrixStatus">Awaiting model</span></div><div id="confusionMatrix" class="matrix-placeholder"><span>Train the model to display test-set results.</span></div></article>
-  <article class="surface-card"><div class="eyebrow">EXPERIMENT DETAILS</div><h2>Training configuration</h2><div class="detail-list"><div><span>Algorithm</span><b>Random Forest</b></div><div><span>Estimators</span><b>300 trees</b></div><div><span>Test split</span><b>20% stratified</b></div><div><span>Random seed</span><b>42</b></div><div><span>Target</span><b>Accident_Severity_C</b></div><div><span>Feature scaling</span><b>Not required for trees</b></div></div></article>
+
+<div class="experiment-method-strip">
+  <div><span>MODEL</span><strong>Random Forest</strong></div>
+  <div><span>ESTIMATORS</span><strong>300 trees</strong></div>
+  <div><span>TEST DESIGN</span><strong>80 / 20 stratified</strong></div>
+  <div><span>RANDOM SEED</span><strong>42</strong></div>
+</div>
+
+<div class="notice notice-blue"><span class="notice-icon">i</span><div><strong>How to read this experiment</strong><p>Metrics are calculated on a held-out test set after training. Macro averages give each severity class equal weight; inspect the confusion matrix as well as the headline score.</p></div></div>
+<p id="trainingMessage" class="form-feedback" role="status">Checking model status…</p>
+
+<section class="evaluation-score-sheet">
+  <header class="section-rule-heading"><div><span class="form-sheet-label">HELD-OUT TEST RESULTS</span><h2>Performance measures</h2></div><span class="tag tag-neutral" id="matrixStatus">Awaiting model</span></header>
+  <div class="evaluation-score-grid">
+    <article><span>01 / ACCURACY</span><strong id="metricAccuracy">—</strong><small>Correct predictions across all test rows.</small></article>
+    <article><span>02 / MACRO PRECISION</span><strong id="metricPrecision">—</strong><small>Average precision across severity classes.</small></article>
+    <article><span>03 / MACRO RECALL</span><strong id="metricRecall">—</strong><small>Average recall across severity classes.</small></article>
+    <article><span>04 / MACRO F1</span><strong id="metricF1">—</strong><small>Unweighted class-wise F1 average.</small></article>
+  </div>
+</section>
+
+<section class="evaluation-detail-grid">
+  <article class="confusion-sheet">
+    <header><span class="chart-report-index">ERROR ANALYSIS / FIG. 01</span><h2>Confusion matrix</h2><p>Rows are actual classes; columns are predicted classes.</p></header>
+    <div id="confusionMatrix" class="matrix-placeholder"><span>Train the model to display test-set results.</span></div>
+  </article>
+
+  <aside class="experiment-record">
+    <span class="form-sheet-label">EXPERIMENT RECORD</span>
+    <h2>Training configuration</h2>
+    <dl class="experiment-details">
+      <div><dt>Algorithm</dt><dd>Random Forest</dd></div>
+      <div><dt>Estimators</dt><dd>300 trees</dd></div>
+      <div><dt>Train / test</dt><dd>80% / 20%</dd></div>
+      <div><dt>Split strategy</dt><dd>Stratified</dd></div>
+      <div><dt>Random seed</dt><dd>42</dd></div>
+      <div><dt>Target field</dt><dd>Accident_Severity_C</dd></div>
+      <div><dt>Feature scaling</dt><dd>Not required for trees</dd></div>
+    </dl>
+    <div class="experiment-caveat"><b>INTERPRETATION</b><p>A single held-out score does not establish that a model is safe, generalisable or suitable for real-world use.</p></div>
+  </aside>
 </section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/model.js') }}"></script>{% endblock %}

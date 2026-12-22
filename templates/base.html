@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="RoadGuard AI academic platform for road accident severity classification and historical accident analytics">
   <meta name="theme-color" content="#222b2a">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/roadguard-mark.svg') }}">
   <title>{{ page_title }} · RoadGuard AI</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/handcrafted.css') }}">
@@ -13,8 +14,7 @@
 <body>
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="{{ url_for('overview') }}" aria-label="RoadGuard AI overview">
-      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-      <span class="brand-copy"><strong>RoadGuard <span>AI</span></strong><small>ROAD SAFETY RESEARCH</small></span>
+      <img class="brand-logo" src="{{ url_for('static', filename='images/roadguard-logo.svg') }}" alt="RoadGuard AI — Predict, Prevent, Save Lives">
     </a>
 
     <div class="nav-caption">WORKSPACE <span>01—04</span></div>

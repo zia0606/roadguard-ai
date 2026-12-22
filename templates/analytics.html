@@ -1,12 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-heading heading-row"><div><div class="eyebrow">HISTORICAL DATA ANALYSIS</div><h1>Analytics & reports</h1><p class="lead">Explore how recorded accident severity varies across time, weather, weekdays and vehicle categories.</p></div><a class="button button-secondary" href="{{ url_for('dataset') }}">Manage dataset ↗</a></section>
-<div id="analyticsNotice" class="notice notice-blue"><span class="notice-icon">i</span><div><strong>Charts are data-driven</strong><p>Upload the accident CSV to populate these charts. No example values are presented as real statistics.</p></div></div>
-<section class="chart-grid analytics-grid">
-  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">SEVERITY DISTRIBUTION</div><h2>Recorded severity classes</h2></div></div><div class="chart-wrap"><canvas id="severityChart"></canvas></div><p class="chart-caption">Counts of records in each documented severity class.</p></article>
-  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">WEATHER PROFILE</div><h2>Records by weather</h2></div></div><div class="chart-wrap"><canvas id="weatherChart"></canvas></div><p class="chart-caption">Weather codes are displayed using the dataset codebook.</p></article>
-  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">TIME PATTERN</div><h2>Records by time of day</h2></div></div><div class="chart-wrap"><canvas id="timeChart"></canvas></div><p class="chart-caption">Buckets: morning, afternoon, evening and night.</p></article>
-  <article class="surface-card chart-card"><div class="card-heading"><div><div class="eyebrow">VEHICLE PROFILE</div><h2>Primary vehicle involved</h2></div></div><div class="chart-wrap"><canvas id="vehicleChart"></canvas></div><p class="chart-caption">Vehicle category is the first recorded vehicle field (V1).</p></article>
+<section class="page-heading analytics-page-heading">
+  <div class="eyebrow">RESEARCH REPORT / 04</div>
+  <div class="heading-row"><div><h1>What do the records show?</h1><p class="lead">A descriptive view of accident records by severity, weather, time of day and primary vehicle category.</p></div><a class="button button-secondary" href="{{ url_for('dataset') }}">Open dataset <span>↗</span></a></div>
+</section>
+
+<div class="analytics-report-note">
+  <div class="report-note-mark">R</div>
+  <div><strong>Historical records, not live road conditions</strong><p>These charts describe the selected dataset only. They do not represent current traffic, current weather or the probability of a future crash.</p></div>
+  <span class="report-note-ref">RG / ANALYSIS</span>
+</div>
+<div id="analyticsNotice" class="notice notice-blue"><span class="notice-icon">i</span><div><strong>Waiting for a dataset</strong><p>Upload the accident CSV to populate the report. No sample values are shown as actual statistics.</p></div></div>
+
+<section class="chart-report-grid">
+  <article class="report-chart report-chart-primary">
+    <header><div><span class="chart-report-index">FIG. 01</span><h2>Severity distribution</h2><p>How the recorded cases are distributed across severity classes.</p></div><span class="chart-unit">RECORD COUNT</span></header>
+    <div class="chart-wrap"><canvas id="severityChart"></canvas></div>
+    <footer>Source field: Accident_Severity_C · Counts from the analysis view.</footer>
+  </article>
+
+  <article class="report-chart">
+    <header><div><span class="chart-report-index">FIG. 02</span><h2>Weather at incident</h2><p>Reported weather conditions in the source records.</p></div><span class="chart-unit">RECORD COUNT</span></header>
+    <div class="chart-wrap"><canvas id="weatherChart"></canvas></div>
+    <footer>Weather labels follow the selected dataset codebook.</footer>
+  </article>
+
+  <article class="report-chart">
+    <header><div><span class="chart-report-index">FIG. 03</span><h2>Time of day</h2><p>Records grouped into broad time-of-day buckets.</p></div><span class="chart-unit">RECORD COUNT</span></header>
+    <div class="chart-wrap"><canvas id="timeChart"></canvas></div>
+    <footer>Buckets: morning, afternoon, evening and night.</footer>
+  </article>
+
+  <article class="report-chart report-chart-wide">
+    <header><div><span class="chart-report-index">FIG. 04</span><h2>Primary vehicle involved</h2><p>Vehicle categories recorded in the first vehicle field (V1).</p></div><span class="chart-unit">RECORD COUNT</span></header>
+    <div class="chart-wrap"><canvas id="vehicleChart"></canvas></div>
+    <footer>Vehicle categories are not interpreted as individual driver risk.</footer>
+  </article>
 </section>
 {% endblock %}
 {% block page_scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script src="{{ url_for('static', filename='js/analytics.js') }}"></script>{% endblock %}

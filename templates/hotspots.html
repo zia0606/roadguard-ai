@@ -1,17 +1,37 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-heading"><div class="eyebrow">GEOGRAPHIC ANALYSIS</div><h1>Accident hotspots</h1><p class="lead">Check whether the available accident data supports a defensible geographic hotspot map.</p></section>
-<div class="notice notice-amber"><span class="notice-icon">!</span><div><strong>Location quality comes first</strong><p>A map requires latitude/longitude or a reliable road-segment identifier. A chainage value alone is not enough when records from different highway stretches are combined.</p></div></div>
-<section class="surface-card map-card">
+<section class="page-heading location-page-heading">
+  <div class="eyebrow">LOCATION AUDIT / 03</div>
+  <h1>Can these records be mapped?</h1>
+  <p class="lead">Before plotting a hotspot, we check whether each accident can be placed on a known road and geographic position.</p>
+</section>
+
+<section class="location-audit-sheet">
+  <header class="location-sheet-head">
+    <div><span class="form-sheet-label">GEOGRAPHIC READINESS CHECK</span><h2>Location data availability</h2></div>
+    <span class="tag tag-neutral">Dataset-dependent</span>
+  </header>
   <div id="hotspotState" class="map-readiness">
     <div class="map-readiness-icon">◎</div>
     <div><h2>Checking location fields</h2><p>Upload the accident dataset to inspect its geographic coverage.</p></div>
   </div>
-  <div class="map-explainer">
-    <h3>Why the map may be unavailable</h3>
-    <p>The selected Indian highway CSV includes a chainage-in-kilometres field, but it does not provide latitude/longitude or a separate highway-segment ID. Chainage positions from different roads can overlap, so plotting them as a single map could misrepresent the locations.</p>
-    <p>We will enable map visualisation only if a verified geocoded dataset or reliable route-segment mapping becomes available.</p>
+
+  <div class="location-requirements">
+    <article class="location-requirement">
+      <span class="requirement-index">01</span><div><h3>Geographic position</h3><p>Latitude and longitude, or an equivalent verified geocoding source.</p></div><span class="requirement-status">Required</span>
+    </article>
+    <article class="location-requirement">
+      <span class="requirement-index">02</span><div><h3>Road identity</h3><p>A highway or route-segment identifier to interpret a chainage value.</p></div><span class="requirement-status">Required</span>
+    </article>
+    <article class="location-requirement">
+      <span class="requirement-index">03</span><div><h3>Consistent location basis</h3><p>Records must use the same reference system before locations are compared.</p></div><span class="requirement-status">Required</span>
+    </article>
   </div>
+</section>
+
+<section class="location-method-note">
+  <div class="method-note-number">NOTE / 01</div>
+  <div><h2>Why we do not draw a map yet</h2><p>The selected Indian highway CSV includes chainage in kilometres, but it does not provide latitude/longitude or a separate highway-segment identifier. Chainage values from different roads can overlap. Showing them as one map would suggest geographic precision the source does not provide.</p><p>Once a verified geocoded dataset or reliable route-segment reference is available, this page can support a defensible hotspot view.</p></div>
 </section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/hotspots.js') }}"></script>{% endblock %}

@@ -1,7 +1,45 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-heading"><div class="eyebrow">PROJECT INFORMATION</div><h1>About RoadGuard AI</h1><p class="lead">An academic web application for road-accident severity classification and historical accident-data exploration.</p></section>
-<section class="surface-card about-card"><div class="eyebrow">PROJECT AIM</div><h2>Make historical accident data easier to understand.</h2><p>RoadGuard AI combines an interactive analytics dashboard with a supervised machine-learning baseline that classifies the severity category recorded for an accident. It is designed for learning, experimentation and evidence-led reporting.</p><div class="notice notice-blue"><span class="notice-icon">i</span><div><strong>Important research distinction</strong><p>Severity classification estimates a category conditional on an accident record. It does not predict whether a crash will occur. Occurrence prediction needs non-crash observations and traffic-exposure measures.</p></div></div></section>
-<section class="content-grid"><article class="surface-card"><div class="eyebrow">CORE OBJECTIVES</div><h2>What the project demonstrates</h2><ul class="clean-list"><li>Dataset inspection, cleaning and exploratory analysis</li><li>Supervised accident-severity classification</li><li>Model evaluation using macro and class-aware metrics</li><li>Interactive visualisation of recorded accident patterns</li><li>Transparent reporting of limitations and uncertainty</li></ul></article><article class="surface-card"><div class="eyebrow">TECHNOLOGY</div><h2>Application stack</h2><div class="tech-list"><span>HTML5</span><span>CSS3</span><span>JavaScript</span><span>Python Flask</span><span>pandas</span><span>scikit-learn</span><span>Chart.js</span><span>pytest</span></div></article></section>
-<section class="surface-card"><div class="eyebrow">SAFETY & ETHICS</div><h2>How to interpret the output</h2><p>Predictions are academic estimates based on historical records. They are not certified warnings, emergency guidance or evidence of an individual's driving risk. Do not use them to make real-time driving decisions or operational road-management decisions without independent validation.</p></section>
+<section class="page-heading about-page-heading">
+  <div class="eyebrow">PROJECT NOTE / 07</div>
+  <h1>About the research.</h1>
+  <p class="lead">RoadGuard AI is an academic project exploring what historical road-accident records can—and cannot—tell us about recorded incident severity.</p>
+</section>
+
+<section class="about-statement">
+  <span class="form-sheet-label">THE QUESTION</span>
+  <h2>Can historical accident data help us understand the severity of recorded incidents?</h2>
+  <p>RoadGuard brings data inspection, descriptive analysis and a supervised machine-learning baseline into one small research application. The aim is to make the process inspectable, explain the evidence behind each output and keep the limitations visible.</p>
+</section>
+
+<section class="about-columns">
+  <article class="about-column">
+    <span class="about-column-index">01 / OBJECTIVES</span>
+    <h2>What the project demonstrates</h2>
+    <ul class="about-objectives">
+      <li>Inspect the source dataset, its schema and data quality.</li>
+      <li>Explore recorded accident patterns across selected fields.</li>
+      <li>Train a supervised classifier for recorded severity.</li>
+      <li>Evaluate performance with class-aware test metrics.</li>
+      <li>Document uncertainty and avoid unsupported location claims.</li>
+    </ul>
+  </article>
+  <article class="about-column">
+    <span class="about-column-index">02 / TECHNOLOGY</span>
+    <h2>Built with familiar tools</h2>
+    <p>The application uses a compact Python backend and a browser-based interface rather than a separate frontend framework.</p>
+    <div class="tech-list"><span>Python</span><span>Flask</span><span>pandas</span><span>NumPy</span><span>scikit-learn</span><span>joblib</span><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Chart.js</span><span>pytest</span></div>
+  </article>
+</section>
+
+<section class="about-scope-note">
+  <div class="method-note-number">IMPORTANT / SCOPE</div>
+  <div><h2>Severity is not crash prediction.</h2><p>The baseline classifies the severity category attached to an accident record. It does not estimate whether a crash will occur. Occurrence prediction would require non-accident observations and traffic-exposure data. The prototype is not a certified safety tool, emergency warning system or operational decision aid.</p></div>
+</section>
+
+<section class="about-source-line">
+  <span>DATASET REFERENCE</span>
+  <a href="https://zenodo.org/records/16946653" target="_blank" rel="noopener">Accident Data of Selected Indian Highways for Accident Severity Prediction Using Machine Learning Models ↗</a>
+  <small>Zenodo DOI: 10.5281/zenodo.16946653</small>
+</section>
 {% endblock %}

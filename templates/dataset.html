@@ -1,29 +1,50 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="page-heading"><div class="eyebrow">DATA MANAGEMENT</div><h1>Dataset explorer</h1><p class="lead">Upload and inspect the source CSV before using it for model training or analysis.</p></section>
-<section class="surface-card upload-card">
-  <div class="upload-symbol">⇧</div><h2>Connect the accident dataset</h2>
-  <p>Use the documented Indian highway accident CSV. The application checks the expected columns before replacing the current local dataset.</p>
-  <form id="datasetUploadForm" class="upload-form">
-    <input type="file" id="datasetFile" name="dataset" accept=".csv,text/csv" required>
-    <button class="button button-primary" type="submit" id="uploadButton">Upload and inspect CSV <span>→</span></button>
-  </form>
-  <p id="uploadMessage" class="form-feedback" role="status">The dataset is stored locally in the project folder and is not committed to Git.</p>
-  <p class="hint">Official source: <a href="https://zenodo.org/records/16946653" target="_blank" rel="noopener">Zenodo dataset DOI 10.5281/zenodo.16946653</a>. Download its CSV and upload it here.</p>
+<section class="page-heading dataset-page-heading">
+  <div class="eyebrow">DATA ROOM / 05</div>
+  <h1>Bring the source data in.</h1>
+  <p class="lead">Upload the selected highway accident CSV, review its structure and check data quality before training or analysis.</p>
 </section>
-<section class="metric-grid dataset-metrics">
-  <article class="metric-card"><div class="metric-top"><span>Raw rows</span><span class="metric-symbol">▤</span></div><strong id="datasetRows">—</strong><small>Original CSV rows before exact-dedup review</small></article>
-  <article class="metric-card"><div class="metric-top"><span>Columns</span><span class="metric-symbol">▥</span></div><strong id="datasetColumns">—</strong><small>Fields available for analysis</small></article>
-  <article class="metric-card"><div class="metric-top"><span>Duplicate rows</span><span class="metric-symbol">⧉</span></div><strong id="datasetDuplicates">—</strong><small>Exact duplicate records</small></article>
-  <article class="metric-card"><div class="metric-top"><span>Missing cells</span><span class="metric-symbol">◌</span></div><strong id="datasetMissing">—</strong><small>Cells requiring review</small></article>
+
+<section class="dataset-ingest-sheet">
+  <div class="dataset-ingest-copy">
+    <span class="form-sheet-label">SOURCE FILE / CSV</span>
+    <h2>Connect the accident dataset</h2>
+    <p>The application checks the expected dataset columns before replacing the local copy. Your uploaded file is stored in this project folder and is not committed to Git.</p>
+    <a class="dataset-source-link" href="https://zenodo.org/records/16946653" target="_blank" rel="noopener"><span>DATASET SOURCE</span><b>Zenodo · DOI 10.5281/zenodo.16946653 ↗</b></a>
+  </div>
+  <div class="dataset-ingest-control">
+    <form id="datasetUploadForm" class="dataset-upload-form">
+      <label class="dataset-file-label" for="datasetFile">
+        <span class="file-label-icon">＋</span>
+        <span><b>Choose a CSV file</b><small>CSV format · Maximum upload size 12 MB</small></span>
+      </label>
+      <input class="dataset-file-input" type="file" id="datasetFile" name="dataset" accept=".csv,text/csv" required>
+      <button class="button button-primary" type="submit" id="uploadButton">Upload and inspect <span>→</span></button>
+    </form>
+    <p id="uploadMessage" class="form-feedback" role="status">No file selected. Choose the source CSV to begin.</p>
+  </div>
 </section>
-<section class="surface-card">
-  <div class="card-heading"><div><div class="eyebrow">SCHEMA INSPECTION</div><h2>Columns and data types</h2></div><span class="tag tag-neutral" id="datasetStateTag">No dataset</span></div>
-  <div class="table-scroll"><table class="data-table"><thead><tr><th>Column</th><th>Data type</th><th>Unique values</th></tr></thead><tbody id="columnTable"><tr><td colspan="3" class="empty-cell">Upload the CSV to inspect its schema.</td></tr></tbody></table></div>
+
+<section class="dataset-summary-section">
+  <header class="section-rule-heading"><div><span class="form-sheet-label">AFTER UPLOAD</span><h2>Dataset summary</h2></div><span class="tag tag-neutral" id="datasetStateTag">No dataset</span></header>
+  <div class="dataset-stat-grid">
+    <article class="dataset-stat"><span>RAW ROWS</span><strong id="datasetRows">—</strong><small>Original CSV rows</small></article>
+    <article class="dataset-stat"><span>COLUMNS</span><strong id="datasetColumns">—</strong><small>Fields in the source file</small></article>
+    <article class="dataset-stat"><span>EXACT DUPLICATES</span><strong id="datasetDuplicates">—</strong><small>Repeated full rows</small></article>
+    <article class="dataset-stat"><span>MISSING CELLS</span><strong id="datasetMissing">—</strong><small>Cells requiring review</small></article>
+  </div>
 </section>
-<section class="surface-card">
-  <div class="card-heading"><div><div class="eyebrow">DATA PREVIEW</div><h2>Unique records</h2></div><span class="tag tag-neutral">Exact duplicates collapsed for preview</span></div>
-  <div class="table-scroll"><table class="data-table"><thead id="previewHead"><tr><th>Upload a dataset to preview columns</th></tr></thead><tbody id="previewBody"><tr><td class="empty-cell">No data loaded.</td></tr></tbody></table></div>
+
+<section class="dataset-tables-grid">
+  <article class="dataset-table-sheet">
+    <header><span class="chart-report-index">TABLE 01</span><h2>Column inspection</h2><p>Field names, data types and distinct values.</p></header>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>Column</th><th>Data type</th><th>Unique</th></tr></thead><tbody id="columnTable"><tr><td colspan="3" class="empty-cell">Upload the CSV to inspect its schema.</td></tr></tbody></table></div>
+  </article>
+  <article class="dataset-table-sheet">
+    <header><span class="chart-report-index">TABLE 02</span><h2>Record preview</h2><p>Sample rows from the unique-record analysis view.</p></header>
+    <div class="table-scroll"><table class="data-table"><thead id="previewHead"><tr><th>Upload a dataset to preview columns</th></tr></thead><tbody id="previewBody"><tr><td class="empty-cell">No data loaded.</td></tr></tbody></table></div>
+  </article>
 </section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/dataset.js') }}"></script>{% endblock %}

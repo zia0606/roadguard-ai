@@ -49,7 +49,7 @@ function makeBarChart(canvasId, data, title, horizontal = false) {
       scales: {
         x: {
           beginAtZero: true,
-          grid: { color: '#ebe8de', drawBorder: false },
+          grid: { display: horizontal, color: '#ebe8de', drawBorder: false },
           border: { display: false },
           ticks: { color: '#858b80', font: { size: 9 }, precision: 0 }
         },

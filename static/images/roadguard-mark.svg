@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-labelledby="title">
+  <title id="title">RoadGuard AI emblem</title>
+  <rect width="300" height="300" rx="28" fill="#fbf5e8"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M145 18 269 59 263 163 Q257 238 145 286 Q33 238 27 163 L21 59 Z" fill="none" stroke="#182023" stroke-width="13"/>
+    <path d="M145 18 269 59 263 163 Q260 204 239 229" fill="none" stroke="#ef7a12" stroke-width="13"/>
+    <circle cx="145" cy="115" r="43" fill="#ef7a12"/>
+    <path d="M69 170 V145 H88 V132 H105 V169 H119 V121 H137 V151 H151 V96 H169 V145 H185 V123 H203 V157 H220 V140 H239 V170 Z" fill="#182023"/>
+    <path d="M132 169 C95 186 68 214 69 240 C70 261 91 278 124 296 L229 296 C190 269 181 250 192 229 C205 207 238 187 275 170 Z" fill="#182023"/>
+    <path d="M147 184 C127 203 115 222 127 240 C138 258 158 275 187 290" fill="none" stroke="#fbf5e8" stroke-width="9" stroke-dasharray="17 15"/>
+    <path d="M45 217 C23 244 42 275 99 300" fill="none" stroke="#ef7a12" stroke-width="5"/>
+  </g>
+</svg>

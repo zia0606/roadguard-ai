@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 300" role="img" aria-labelledby="title desc">
+  <title id="title">RoadGuard AI</title>
+  <desc id="desc">A shield, Indian city skyline, winding road and connected nodes with the words RoadGuard AI and Predict, Prevent, Save Lives.</desc>
+  <rect width="1150" height="300" fill="#fbf5e8"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M145 18 269 59 263 163 Q257 238 145 286 Q33 238 27 163 L21 59 Z" fill="none" stroke="#182023" stroke-width="13"/>
+    <path d="M145 18 269 59 263 163 Q260 204 239 229" fill="none" stroke="#ef7a12" stroke-width="13"/>
+    <circle cx="145" cy="115" r="43" fill="#ef7a12"/>
+    <path d="M69 170 V145 H88 V132 H105 V169 H119 V121 H137 V151 H151 V96 H169 V145 H185 V123 H203 V157 H220 V140 H239 V170 Z" fill="#182023"/>
+    <path d="M132 169 C95 186 68 214 69 240 C70 261 91 278 124 296 L229 296 C190 269 181 250 192 229 C205 207 238 187 275 170 Z" fill="#182023"/>
+    <path d="M147 184 C127 203 115 222 127 240 C138 258 158 275 187 290" fill="none" stroke="#fbf5e8" stroke-width="9" stroke-dasharray="17 15"/>
+    <path d="M45 217 C23 244 42 275 99 300" fill="none" stroke="#ef7a12" stroke-width="5"/>
+    <path d="M255 68 286 31 307 31 M263 91 304 61 329 61 M258 115 301 91 328 91" fill="none" stroke="#182023" stroke-width="7"/>
+    <circle cx="307" cy="31" r="7" fill="#fbf5e8" stroke="#182023" stroke-width="7"/>
+    <circle cx="329" cy="61" r="7" fill="#fbf5e8" stroke="#182023" stroke-width="7"/>
+    <circle cx="328" cy="91" r="7" fill="#fbf5e8" stroke="#182023" stroke-width="7"/>
+  </g>
+  <text x="357" y="145" fill="#171e22" font-family="Arial, Helvetica, sans-serif" font-size="88" font-weight="800" font-style="italic" letter-spacing="-3" textLength="520" lengthAdjust="spacingAndGlyphs">RoadGuard</text>
+  <text x="884" y="145" fill="#ef7a12" font-family="Arial, Helvetica, sans-serif" font-size="88" font-weight="800" font-style="italic" letter-spacing="-3">AI</text>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" font-style="italic" letter-spacing="3.6">
+    <text x="359" y="207" fill="#182023">PREDICT</text>
+    <text x="490" y="207" fill="#ef7a12">•</text>
+    <text x="520" y="207" fill="#182023">PREVENT</text>
+    <text x="678" y="207" fill="#ef7a12">•</text>
+    <text x="708" y="207" fill="#182023">SAVE LIVES</text>
+  </g>
+  <path d="M359 244 H868" stroke="#182023" stroke-width="4"/>
+  <path d="M886 230 871 258 H891 L906 230 Z M920 230 905 258 H925 L940 230 Z M954 230 939 258 H959 L974 230 Z" fill="#ef7a12"/>
+</svg>

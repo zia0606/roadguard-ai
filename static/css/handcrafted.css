@@ -838,3 +838,21 @@ button,input,select{font:inherit}
 @media(max-width:760px){
   .overview-heading{gap:16px}
 }
+
+/* Approved RoadGuard brand lockup */
+.brand{
+  display:block;
+  width:100%;
+  flex:0 0 auto;
+  padding:5px;
+  margin:0 0 23px;
+  border:1px solid #46504a;
+  background:#fbf5e8;
+  text-decoration:none;
+  color:inherit;
+}
+.brand-logo{
+  display:block;
+  width:100%;
+  height:auto;
+}

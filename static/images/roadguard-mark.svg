@@ -10,7 +10,5 @@
     <path d="M132 169 C95 186 68 214 69 240 C70 261 91 278 124 296 L229 296 C190 269 181 250 192 229 C205 207 238 187 275 170 Z" fill="#182023"/>
     <path d="M147 184 C127 203 115 222 127 240 C138 258 158 275 187 290" fill="none" stroke="#fbf5e8" stroke-width="9" stroke-dasharray="17 15"/>
     <path d="M45 217 C23 244 42 275 99 300" fill="none" stroke="#ef7a12" stroke-width="5"/>
-    <path d="M255 68 286 31 307 31 M263 91 304 61 329 61 M258 115 301 91 328 91" fill="none" stroke="#182023" stroke-width="7"/>
-    <circle cx="286" cy="31" r="7" fill="#fbf5e8" stroke="#182023" stroke-width="7"/>
   </g>
 </svg>

@@ -41,6 +41,7 @@ def main() -> None:
         "severity_distribution": summary["severity_distribution"],
         "raw_severity_distribution": summary["raw_severity_distribution"],
         "missing_required_columns": missing_required,
+        "weekday_audit": summary["weekday_audit"],
         "hotspot_readiness": hotspot_readiness(df),
         "severity_codebook": {str(k): v for k, v in SEVERITY_LABELS.items()},
     }
@@ -61,6 +62,14 @@ def main() -> None:
         print("  Missing: " + ", ".join(missing_required))
     else:
         print("  All required columns are present.")
+    print("\nWeekday consistency:")
+    weekday_audit = report["weekday_audit"]
+    if weekday_audit["available"]:
+        print(f"  Source codes differing from calendar dates: {weekday_audit['mismatched_rows']:,}")
+        print(f"  Standardized feature convention: {weekday_audit['standardized_convention']}")
+    else:
+        print("  " + weekday_audit["message"])
+
     print("\nHotspot readiness:")
     print("  " + report["hotspot_readiness"]["message"])
 

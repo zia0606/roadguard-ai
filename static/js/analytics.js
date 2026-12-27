@@ -6,7 +6,8 @@ function makeBarChart(canvasId, data, title, horizontal = false) {
     severityChart: ['#bd6747', '#8d795f', '#a8a17e', '#657a6c', '#c8a36d'],
     weatherChart: ['#84936f', '#a9a17b', '#62776c', '#b88a69', '#9a9b87'],
     timeChart: ['#35443d', '#69776b', '#9a8d77', '#c57b58'],
-    vehicleChart: ['#687c70', '#a28f74', '#bd805d', '#8f9982', '#5b6c63']
+    vehicleChart: ['#687c70', '#a28f74', '#bd805d', '#8f9982', '#5b6c63'],
+    weekdaysChart: ['#35443d', '#657a6c', '#8d795f', '#a8a17e', '#bd805d', '#9a9b87', '#c8a36d']
   };
   const palette = palettes[canvasId] || ['#778675', '#b77a58', '#8d8a72'];
   const values = data.map(item => Number(item.count) || 0);
@@ -81,6 +82,7 @@ function makeBarChart(canvasId, data, title, horizontal = false) {
     makeBarChart('weatherChart', result.summary.weather.slice(0, 8), 'Records by weather', true);
     makeBarChart('timeChart', result.summary.time_of_day, 'Records by time of day');
     makeBarChart('vehicleChart', result.summary.vehicles.slice(0, 10), 'Primary vehicle', true);
+    makeBarChart('weekdaysChart', result.summary.weekdays, 'Records by weekday', true);
     showNotice(notice, 'Charts use ' + Number(result.summary.analysis_rows).toLocaleString('en-IN') + ' unique rows; ' + Number(result.summary.duplicate_rows).toLocaleString('en-IN') + ' exact repeated rows were excluded. These are historical records, not current road conditions.', 'success');
   } catch (_error) {
     showNotice(notice, 'Could not load analytics. Check that the Flask server is running.', 'error');

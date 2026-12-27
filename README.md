@@ -11,7 +11,7 @@
 - **Accident hotspots** — checks whether verified geographic fields exist; it never invents coordinates.
 - **Analytics & reports** — severity, weather, time-of-day, weekday and vehicle charts.
 - **Dataset explorer** — CSV upload, schema inspection, missing values, duplicates and row preview.
-- **Model evaluation** — train a Random Forest baseline and inspect held-out metrics and a confusion matrix.
+- **Model evaluation** — train a Random Forest baseline and inspect held-out metrics, a confusion matrix and per-class precision, recall and F1-score.
 - **About RoadGuard** — project objectives, technology and limitations.
 
 ## Technology

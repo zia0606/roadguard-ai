@@ -90,6 +90,22 @@ function renderMetrics(metrics) {
   setMetric('metricPrecision', metrics.macro_precision);
   setMetric('metricRecall', metrics.macro_recall);
   setMetric('metricF1', metrics.macro_f1);
+
+  const baselineAccuracy = document.getElementById('majorityBaselineAccuracy');
+  const baselineDelta = document.getElementById('majorityBaselineDelta');
+  if (baselineAccuracy && metrics.majority_baseline) {
+    baselineAccuracy.textContent = (Number(metrics.majority_baseline.accuracy) * 100).toFixed(1) + '%';
+    if (baselineDelta) {
+      const delta = Number(metrics.accuracy_delta_vs_majority || 0) * 100;
+      const sign = delta > 0 ? '+' : '';
+      baselineDelta.textContent = 'Random Forest accuracy difference: ' + sign + delta.toFixed(1)
+        + ' percentage points versus the most-frequent-class reference.';
+    }
+  } else if (baselineAccuracy) {
+    baselineAccuracy.textContent = 'Not recorded';
+    if (baselineDelta) baselineDelta.textContent = 'Retrain the model to generate the reference comparison.';
+  }
+
   renderMatrix(metrics);
   renderClassReport(metrics);
 }

@@ -14,7 +14,7 @@ The dataset description reports 8,116 records from four selected highway project
 
 | CSV column | Meaning / handling in RoadGuard AI |
 |---|---|
-| Date | Date of reported accident. Not used in the baseline prediction form. |
+| Date | Date of reported accident. Used to derive the standardized weekday feature; the prediction form asks for the weekday rather than the full date. |
 | Day_of_Week | The raw source code is not consistent across all source periods. RoadGuard retains this original field but derives an ISO weekday from Date (1 Monday through 7 Sunday) for analytics and model features. |
 | Time_of_Accident | Time in 24-hour format. Converted into hour and minute. Used. |
 | Accident_Location_A | Location type: 1 urban, 2 rural, 3 unallocated. Used. |

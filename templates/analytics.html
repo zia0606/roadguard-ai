@@ -2,7 +2,7 @@
 {% block content %}
 <section class="page-heading analytics-page-heading">
   <div class="eyebrow">RESEARCH REPORT / 04</div>
-  <div class="heading-row"><div><h1>What do the records show?</h1><p class="lead">A descriptive view of accident records by severity, weather, time of day and primary vehicle category.</p></div><a class="button button-secondary" href="{{ url_for('dataset') }}">Open dataset <span>↗</span></a></div>
+  <div class="heading-row"><div><h1>What do the records show?</h1><p class="lead">A descriptive view of accident records by severity, weather, time of day, weekday and primary vehicle category.</p></div><a class="button button-secondary" href="{{ url_for('dataset') }}">Open dataset <span>↗</span></a></div>
 </section>
 
 <div class="analytics-report-note">
@@ -31,10 +31,16 @@
     <footer>Buckets: morning, afternoon, evening and night.</footer>
   </article>
 
-  <article class="report-chart report-chart-wide">
+  <article class="report-chart">
     <header><div><span class="chart-report-index">FIG. 04</span><h2>Primary vehicle involved</h2><p>Vehicle categories recorded in the first vehicle field (V1).</p></div><span class="chart-unit">RECORD COUNT</span></header>
     <div class="chart-wrap"><canvas id="vehicleChart"></canvas></div>
     <footer>Vehicle categories are not interpreted as individual driver risk.</footer>
+  </article>
+
+  <article class="report-chart">
+    <header><div><span class="chart-report-index">FIG. 05</span><h2>Records by weekday</h2><p>How reported cases are distributed across the week.</p></div><span class="chart-unit">RECORD COUNT</span></header>
+    <div class="chart-wrap"><canvas id="weekdaysChart"></canvas></div>
+    <footer>Weekday labels follow the source dataset's day-of-week codebook.</footer>
   </article>
 </section>
 {% endblock %}

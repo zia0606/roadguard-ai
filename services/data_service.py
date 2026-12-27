@@ -8,6 +8,7 @@ import pandas as pd
 
 TARGET_COLUMN = "Accident_Severity_C"
 REQUIRED_COLUMNS = {
+    "Date",
     "Day_of_Week",
     "Time_of_Accident",
     "Accident_Location_A",
@@ -27,8 +28,8 @@ SEVERITY_LABELS = {
     4: "No injury",
 }
 DAY_LABELS = {
-    1: "Sunday", 2: "Monday", 3: "Tuesday", 4: "Wednesday",
-    5: "Thursday", 6: "Friday", 7: "Saturday",
+    1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday",
+    5: "Friday", 6: "Saturday", 7: "Sunday",
 }
 LOCATION_LABELS = {1: "Urban", 2: "Rural", 3: "Unallocated"}
 ROADSIDE_LABELS = {1: "Left-hand side", 2: "Right-hand side"}
@@ -73,6 +74,74 @@ def read_csv_safely(path: str | Path) -> pd.DataFrame:
 def validate_dataset(df: pd.DataFrame) -> list[str]:
     """Return missing required columns. An empty list means usable for this project."""
     return sorted(REQUIRED_COLUMNS.difference(df.columns))
+
+
+
+def standardized_weekday_codes(df: pd.DataFrame) -> pd.Series:
+    """Return ISO weekday codes (Monday=1..Sunday=7), deriving them from Date.
+
+    The public source CSV mixes weekday-numbering conventions across source
+    periods. Date is therefore the canonical source for the model and charts.
+    Original Day_of_Week values remain untouched in the source dataframe.
+    """
+    if "Day_of_Week" in df.columns:
+        raw_codes = df["Day_of_Week"].astype("string").str.strip()
+    else:
+        raw_codes = pd.Series(pd.NA, index=df.index, dtype="string")
+
+    if "Date" not in df.columns:
+        return raw_codes
+
+    parsed_dates = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+    iso_codes = parsed_dates.dt.isocalendar().day.astype("string")
+    return iso_codes.where(parsed_dates.notna(), raw_codes)
+
+
+def weekday_quality_audit(df: pd.DataFrame) -> dict[str, Any]:
+    """Compare recorded weekday codes with calendar dates without mutating data."""
+    if "Date" not in df.columns or "Day_of_Week" not in df.columns:
+        return {
+            "available": False,
+            "message": "Date and Day_of_Week are both required for the weekday consistency audit.",
+        }
+
+    parsed_dates = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
+    raw_codes = pd.to_numeric(df["Day_of_Week"], errors="coerce")
+    expected_codes = parsed_dates.dt.isocalendar().day.astype("float64")
+    comparable = parsed_dates.notna() & raw_codes.notna()
+    mismatches = (raw_codes.ne(expected_codes) & comparable).fillna(False)
+
+    valid_date_rows = int(parsed_dates.notna().sum())
+    invalid_date_rows = int(parsed_dates.isna().sum())
+    compared_rows = int(comparable.sum())
+    mismatch_count = int(mismatches.sum())
+    convention = "ISO 8601: Monday = 1, Tuesday = 2, … Sunday = 7"
+
+    if mismatch_count:
+        message = (
+            f"{mismatch_count:,} recorded weekday codes differ from the calendar date. "
+            "RoadGuard derives the standardized weekday from Date for analytics and model features."
+        )
+    else:
+        message = (
+            "Recorded weekday codes agree with the calendar date. "
+            "RoadGuard uses ISO weekday values (Monday = 1 through Sunday = 7)."
+        )
+
+    if invalid_date_rows:
+        message += f" {invalid_date_rows:,} rows have dates that could not be parsed; those rows retain their recorded weekday code."
+
+    return {
+        "available": True,
+        "date_format": "day/month/year",
+        "valid_date_rows": valid_date_rows,
+        "invalid_date_rows": invalid_date_rows,
+        "missing_source_codes": int(raw_codes.isna().sum()),
+        "compared_rows": compared_rows,
+        "mismatched_rows": mismatch_count,
+        "standardized_convention": convention,
+        "message": message,
+    }
 
 
 def _as_int(value: Any) -> int | None:
@@ -132,6 +201,7 @@ def dataset_summary(df: pd.DataFrame) -> dict[str, Any]:
         "severity_distribution": severity,
         "raw_severity_distribution": raw_severity,
         "severity_classes": len(severity),
+        "weekday_audit": weekday_quality_audit(df),
         "has_coordinates": has_coordinates,
         "has_highway_segment_id": has_segment_id,
         "map_ready": bool(has_coordinates),
@@ -160,7 +230,7 @@ def analytics_summary(df: pd.DataFrame) -> dict[str, Any]:
     df = unique_analysis_frame(df)
     severity = _distribution(df[TARGET_COLUMN], SEVERITY_LABELS) if TARGET_COLUMN in df.columns else []
     weather = _distribution(df["Weather_Conditions_H"], WEATHER_LABELS) if "Weather_Conditions_H" in df.columns else []
-    weekdays = _distribution(df["Day_of_Week"], DAY_LABELS) if "Day_of_Week" in df.columns else []
+    weekdays = _distribution(standardized_weekday_codes(df), DAY_LABELS) if "Day_of_Week" in df.columns else []
     vehicles = _distribution(df["Vehicle_Type_Involved_J_V1"], VEHICLE_LABELS) if "Vehicle_Type_Involved_J_V1" in df.columns else []
 
     time_counts: dict[str, int] = {"Night": 0, "Morning": 0, "Afternoon": 0, "Evening": 0}

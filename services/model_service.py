@@ -1,6 +1,7 @@
 """Train and run an interpretable baseline severity classifier."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
@@ -24,7 +26,14 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
-from services.data_service import SEVERITY_LABELS, TARGET_COLUMN, validate_dataset
+from services.data_service import (
+    SEVERITY_LABELS,
+    TARGET_COLUMN,
+    read_csv_safely,
+    standardized_weekday_codes,
+    validate_dataset,
+    weekday_quality_audit,
+)
 
 CATEGORICAL_FEATURES = [
     "day_of_week", "location_type", "roadside", "road_feature",
@@ -32,6 +41,7 @@ CATEGORICAL_FEATURES = [
 ]
 NUMERIC_FEATURES = ["chainage_km", "hour", "minute"]
 FEATURE_COLUMNS = CATEGORICAL_FEATURES + NUMERIC_FEATURES
+MODEL_FEATURE_SCHEMA_VERSION = "iso-weekday-v1"
 
 
 def build_features(source: pd.DataFrame) -> pd.DataFrame:
@@ -50,6 +60,7 @@ def build_features(source: pd.DataFrame) -> pd.DataFrame:
     for output, column in mapping.items():
         frame[output] = source[column] if column in source.columns else np.nan
 
+    frame["day_of_week"] = standardized_weekday_codes(source)
     time_values = source.get("Time_of_Accident", pd.Series(index=source.index, dtype="object")).astype("string")
     parts = time_values.str.extract(r"^\s*(\d{1,2}):(\d{1,2})")
     frame["hour"] = pd.to_numeric(parts[0], errors="coerce")
@@ -91,7 +102,8 @@ def train_model(
     test_size: float = 0.20,
 ) -> dict[str, Any]:
     dataset_path, model_path, metrics_path = Path(dataset_path), Path(model_path), Path(metrics_path)
-    df = pd.read_csv(dataset_path, low_memory=False)
+    df = read_csv_safely(dataset_path)
+    weekday_audit = weekday_quality_audit(df)
     missing = validate_dataset(df)
     if missing:
         raise ValueError("Dataset is missing required columns: " + ", ".join(missing))
@@ -116,6 +128,19 @@ def train_model(
     pipeline = _build_pipeline()
     pipeline.fit(X_train, y_train)
     predicted = pipeline.predict(X_test)
+
+    majority_model = DummyClassifier(strategy="most_frequent")
+    majority_model.fit(X_train, y_train)
+    majority_predicted = majority_model.predict(X_test)
+    majority_baseline = {
+        "strategy": "most_frequent",
+        "accuracy": round(float(accuracy_score(y_test, majority_predicted)), 4),
+        "balanced_accuracy": round(float(balanced_accuracy_score(y_test, majority_predicted)), 4),
+        "macro_precision": round(float(precision_score(y_test, majority_predicted, average="macro", zero_division=0)), 4),
+        "macro_recall": round(float(recall_score(y_test, majority_predicted, average="macro", zero_division=0)), 4),
+        "macro_f1": round(float(f1_score(y_test, majority_predicted, average="macro", zero_division=0)), 4),
+    }
+
     labels = sorted(SEVERITY_LABELS)
     names = [SEVERITY_LABELS[label] for label in labels]
     report = classification_report(
@@ -131,9 +156,17 @@ def train_model(
         "trained": True,
         "algorithm": "Random Forest Classifier",
         "target": TARGET_COLUMN,
+        "feature_schema_version": MODEL_FEATURE_SCHEMA_VERSION,
+        "dataset_file": dataset_path.name,
+        "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+        "weekday_audit": weekday_audit,
+        "validation_protocol": "Stratified random 80/20 holdout; random_state=42; exact repeated rows removed before splitting.",
+        "majority_baseline": majority_baseline,
+        "accuracy_delta_vs_majority": round(float(accuracy_score(y_test, predicted)) - majority_baseline["accuracy"], 4),
         "raw_rows": raw_rows,
         "duplicate_rows_removed": duplicate_rows_removed,
         "unique_rows_before_target_filter": unique_rows_before_target_filter,
+        "excluded_target_rows": int(unique_rows_before_target_filter - len(df)),
         "rows_used": int(len(df)),
         "training_rows": int(len(X_train)),
         "testing_rows": int(len(X_test)),
@@ -154,6 +187,8 @@ def train_model(
             "Exact repeated rows are collapsed before the train/test split to reduce identical-record leakage; the original CSV is preserved.",
             "The source has no unique incident identifier, so exact-duplicate removal is a documented data-quality assumption.",
             "Causes_D and Vehicle_Type_Involved_J_V2 were excluded from the baseline feature set.",
+            "Weekday is derived from Date using ISO numbering because source weekday codes are inconsistent across source periods.",
+            "The random holdout samples the pooled dataset; no highway-segment ID is available for a leave-one-corridor-out evaluation.",
             "The output is an academic decision-support estimate, not a real-time safety warning.",
         ],
     }
@@ -170,6 +205,18 @@ def load_metrics(metrics_path: str | Path) -> dict[str, Any] | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return None
+
+
+def model_is_current(model_path: str | Path, metrics_path: str | Path) -> bool:
+    """Check that a saved model was trained with the active feature schema."""
+    if not Path(model_path).exists():
+        return False
+    metrics = load_metrics(metrics_path)
+    return bool(
+        metrics
+        and metrics.get("trained") is True
+        and metrics.get("feature_schema_version") == MODEL_FEATURE_SCHEMA_VERSION
+    )
 
 
 def predict_one(payload: dict[str, Any], model_path: str | Path) -> dict[str, Any]:

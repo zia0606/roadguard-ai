@@ -1,0 +1,88 @@
+name: RoadGuard real-data experiment
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/real-data-experiment.yml"
+      - "download_dataset.py"
+      - "inspect_dataset.py"
+      - "train_model.py"
+      - "services/**"
+      - "requirements.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  real-data-experiment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Download the cited source dataset
+        run: python download_dataset.py
+
+      - name: Inspect data quality
+        run: python inspect_dataset.py
+
+      - name: Train and evaluate on the real dataset
+        run: python train_model.py
+
+      - name: Publish experiment summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          metrics_path = Path("reports/model_metrics.json")
+          inspection_path = Path("reports/dataset_inspection.json")
+          summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
+
+          with summary_path.open("a", encoding="utf-8") as summary:
+              summary.write("# RoadGuard real-data experiment\n\n")
+              if inspection_path.exists():
+                  inspection = json.loads(inspection_path.read_text(encoding="utf-8"))
+                  summary.write(f"- Raw rows: **{inspection['rows']:,}**\n")
+                  summary.write(f"- Unique analysis rows: **{inspection['analysis_rows']:,}**\n")
+                  summary.write(f"- Exact repeated rows: **{inspection['duplicate_rows']:,}**\n")
+                  audit = inspection.get("weekday_audit", {})
+                  if audit.get("available"):
+                      summary.write(f"- Source weekday/date mismatches: **{audit['mismatched_rows']:,}**\n")
+                      summary.write(f"- Standardized convention: {audit['standardized_convention']}\n")
+              if metrics_path.exists():
+                  metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+                  baseline = metrics["majority_baseline"]
+                  summary.write("\n## Held-out evaluation\n\n")
+                  summary.write("| Measure | Random Forest | Majority baseline |\n|---|---:|---:|\n")
+                  summary.write(f"| Accuracy | {metrics['accuracy']:.4f} | {baseline['accuracy']:.4f} |\n")
+                  summary.write(f"| Balanced accuracy | {metrics['balanced_accuracy']:.4f} | {baseline['balanced_accuracy']:.4f} |\n")
+                  summary.write(f"| Macro F1 | {metrics['macro_f1']:.4f} | {baseline['macro_f1']:.4f} |\n")
+                  summary.write(f"\nDataset SHA-256: `{metrics['dataset_sha256']}`\n")
+                  summary.write("\nThe split is a stratified random holdout from the pooled dataset; it is not a leave-one-highway-out evaluation.\n")
+          PY
+
+      - name: Upload inspection and model metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roadguard-real-data-reports
+          path: |
+            reports/dataset_inspection.json
+            reports/model_metrics.json
+          if-no-files-found: warn
+          retention-days: 30

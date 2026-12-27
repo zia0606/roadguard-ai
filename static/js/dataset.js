@@ -35,6 +35,22 @@ function renderMissingColumns(summary) {
   });
 }
 
+function renderWeekdayAudit(summary) {
+  const message = document.getElementById('weekdayAuditMessage');
+  if (!message) return;
+
+  const audit = summary.weekday_audit;
+  if (!audit || !audit.available) {
+    message.textContent = audit?.message || 'Weekday consistency information is unavailable.';
+    return;
+  }
+
+  const invalidCount = Number(audit.invalid_date_rows || 0);
+  message.textContent = audit.message
+    + ' Standard convention: ' + audit.standardized_convention + '.'
+    + (invalidCount ? ' Unparsed dates: ' + invalidCount.toLocaleString('en-IN') + '.' : '');
+}
+
 function renderSummary(summary) {
   document.getElementById('datasetRows').textContent = Number(summary.rows).toLocaleString('en-IN');
   document.getElementById('datasetColumns').textContent = summary.column_count;
@@ -51,6 +67,7 @@ function renderSummary(summary) {
     body.appendChild(row);
   });
   renderMissingColumns(summary);
+  renderWeekdayAudit(summary);
 }
 
 async function loadPreview() {

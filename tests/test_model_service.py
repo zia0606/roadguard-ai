@@ -2,7 +2,7 @@ import json
 
 import pandas as pd
 
-from services.model_service import build_features, predict_one, train_model
+from services.model_service import build_features, model_is_current, predict_one, train_model
 from tests.helpers import synthetic_accidents
 
 
@@ -14,6 +14,7 @@ def test_feature_engineering_parses_time():
         "weather", "vehicle_type", "chainage_km", "hour", "minute"
     ]
     assert int(features.iloc[0]["hour"]) == 0
+    assert features.iloc[0]["day_of_week"] == "3"
 
 
 def test_training_saves_model_and_metrics(tmp_path):
@@ -33,6 +34,12 @@ def test_training_saves_model_and_metrics(tmp_path):
     assert metrics["unique_rows_before_target_filter"] == 48
     assert metrics["rows_used"] == 48
     assert 0 <= metrics["accuracy"] <= 1
+    assert 0 <= metrics["majority_baseline"]["accuracy"] <= 1
+    assert -1 <= metrics["accuracy_delta_vs_majority"] <= 1
+    assert len(metrics["dataset_sha256"]) == 64
+    assert metrics["weekday_audit"]["available"] is True
+    assert metrics["feature_schema_version"] == "iso-weekday-v1"
+    assert model_is_current(model_path, metrics_path) is True
     assert len(metrics["confusion_matrix"]) == 4
     assert set(metrics["class_labels"]).issubset(metrics["classification_report"])
     for label in metrics["class_labels"]:
@@ -48,3 +55,11 @@ def test_training_saves_model_and_metrics(tmp_path):
     }, model_path)
     assert prediction["predicted_label"] in {"Fatal", "Grievous injury", "Minor injury", "No injury"}
     assert len(prediction["class_probabilities"]) == 4
+
+def test_legacy_model_is_not_considered_current(tmp_path):
+    model_path = tmp_path / "legacy.joblib"
+    metrics_path = tmp_path / "legacy_metrics.json"
+    model_path.write_bytes(b"legacy-model-placeholder")
+    metrics_path.write_text(json.dumps({"trained": True, "accuracy": 0.8}), encoding="utf-8")
+
+    assert model_is_current(model_path, metrics_path) is False

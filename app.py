@@ -19,7 +19,7 @@ from services.data_service import (
     read_csv_safely,
     validate_dataset,
 )
-from services.model_service import load_metrics, predict_one, train_model
+from services.model_service import load_metrics, model_is_current, predict_one, train_model
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -49,7 +49,7 @@ def _page_context(active_page: str, page_title: str) -> dict:
         "page_title": page_title,
         "dataset_loaded": df is not None,
         "dataset_rows": int(len(df)) if df is not None else 0,
-        "model_trained": MODEL_PATH.exists(),
+        "model_trained": model_is_current(MODEL_PATH, METRICS_PATH),
     }
 
 
@@ -95,7 +95,7 @@ def health():
         "status": "running",
         "dataset_loaded": df is not None,
         "dataset_rows": int(len(df)) if df is not None else 0,
-        "model_loaded": MODEL_PATH.exists(),
+        "model_loaded": model_is_current(MODEL_PATH, METRICS_PATH),
     })
 
 
@@ -165,7 +165,12 @@ def hotspots_api():
 @app.get("/api/model/status")
 def model_status_api():
     metrics = load_metrics(METRICS_PATH)
-    return jsonify({"trained": MODEL_PATH.exists(), "metrics": metrics})
+    current = model_is_current(MODEL_PATH, METRICS_PATH)
+    return jsonify({
+        "trained": current,
+        "model_file_present": MODEL_PATH.exists(),
+        "metrics": metrics if current else None,
+    })
 
 
 @app.post("/api/model/train")
@@ -182,8 +187,8 @@ def train_model_api():
 
 @app.post("/api/predict")
 def predict_api():
-    if not MODEL_PATH.exists():
-        return jsonify({"error": "The model is not trained yet. Open Model Evaluation and train it first."}), 503
+    if not model_is_current(MODEL_PATH, METRICS_PATH):
+        return jsonify({"error": "The model is missing or uses an older feature mapping. Open Model Evaluation and retrain it before making predictions."}), 503
     payload = request.get_json(silent=True) or {}
     required = [
         "day_of_week", "time_of_accident", "location_type", "chainage_km",

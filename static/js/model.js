@@ -90,6 +90,22 @@ function renderMetrics(metrics) {
   setMetric('metricPrecision', metrics.macro_precision);
   setMetric('metricRecall', metrics.macro_recall);
   setMetric('metricF1', metrics.macro_f1);
+
+  const baselineAccuracy = document.getElementById('majorityBaselineAccuracy');
+  const baselineDelta = document.getElementById('majorityBaselineDelta');
+  if (baselineAccuracy && metrics.majority_baseline) {
+    baselineAccuracy.textContent = (Number(metrics.majority_baseline.accuracy) * 100).toFixed(1) + '%';
+    if (baselineDelta) {
+      const delta = Number(metrics.accuracy_delta_vs_majority || 0) * 100;
+      const sign = delta > 0 ? '+' : '';
+      baselineDelta.textContent = 'Random Forest accuracy difference: ' + sign + delta.toFixed(1)
+        + ' percentage points versus the most-frequent-class reference.';
+    }
+  } else if (baselineAccuracy) {
+    baselineAccuracy.textContent = 'Not recorded';
+    if (baselineDelta) baselineDelta.textContent = 'Retrain the model to generate the reference comparison.';
+  }
+
   renderMatrix(metrics);
   renderClassReport(metrics);
 }
@@ -100,6 +116,8 @@ async function loadModelStatus() {
   if (result.trained && result.metrics) {
     renderMetrics(result.metrics);
     showNotice(trainingMessage, 'Model trained using ' + Number(result.metrics.rows_used).toLocaleString('en-IN') + ' unique, labelled records; ' + Number(result.metrics.duplicate_rows_removed).toLocaleString('en-IN') + ' exact repeated rows were excluded.', 'success');
+  } else if (result.model_file_present) {
+    showNotice(trainingMessage, 'A saved model uses an older feature mapping and cannot be used for prediction. Run the training experiment again to rebuild it.', 'warning');
   } else {
     showNotice(trainingMessage, 'No trained model yet. Upload and inspect the CSV, then train the model here.', 'info');
   }

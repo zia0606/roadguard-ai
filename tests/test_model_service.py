@@ -2,7 +2,7 @@ import json
 
 import pandas as pd
 
-from services.model_service import build_features, predict_one, train_model
+from services.model_service import build_features, model_is_current, predict_one, train_model
 from tests.helpers import synthetic_accidents
 
 
@@ -38,6 +38,8 @@ def test_training_saves_model_and_metrics(tmp_path):
     assert -1 <= metrics["accuracy_delta_vs_majority"] <= 1
     assert len(metrics["dataset_sha256"]) == 64
     assert metrics["weekday_audit"]["available"] is True
+    assert metrics["feature_schema_version"] == "iso-weekday-v1"
+    assert model_is_current(model_path, metrics_path) is True
     assert len(metrics["confusion_matrix"]) == 4
     assert set(metrics["class_labels"]).issubset(metrics["classification_report"])
     for label in metrics["class_labels"]:
@@ -53,3 +55,11 @@ def test_training_saves_model_and_metrics(tmp_path):
     }, model_path)
     assert prediction["predicted_label"] in {"Fatal", "Grievous injury", "Minor injury", "No injury"}
     assert len(prediction["class_probabilities"]) == 4
+
+def test_legacy_model_is_not_considered_current(tmp_path):
+    model_path = tmp_path / "legacy.joblib"
+    metrics_path = tmp_path / "legacy_metrics.json"
+    model_path.write_bytes(b"legacy-model-placeholder")
+    metrics_path.write_text(json.dumps({"trained": True, "accuracy": 0.8}), encoding="utf-8")
+
+    assert model_is_current(model_path, metrics_path) is False

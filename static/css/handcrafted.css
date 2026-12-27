@@ -1244,3 +1244,43 @@ button,input,select{font:inherit}
   .about-source-line{grid-template-columns:1fr}
   .about-source-line>span{grid-row:auto}
 }
+
+/* Research insight tables and weekday figure */
+.dataset-missing-sheet,.class-report-sheet{
+  background:var(--white);
+  border:1px solid var(--line);
+  padding:16px 17px;
+  margin-top:14px;
+  min-width:0;
+}
+.dataset-missing-sheet>header,.class-report-sheet>header{
+  padding-bottom:11px;
+  margin-bottom:10px;
+  border-bottom:1px solid #e8e5da;
+}
+.dataset-missing-sheet h2,.class-report-sheet h2{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:17px;
+  font-weight:500;
+  margin:0;
+}
+.dataset-missing-sheet header p,.class-report-sheet header p{
+  font-size:8px;
+  line-height:1.6;
+  color:#848b80;
+  margin:5px 0 0;
+}
+.dataset-missing-sheet .data-table,.class-report-sheet .data-table{
+  min-width:480px;
+}
+.class-report-table tbody td:first-child{
+  font-weight:650;
+  color:#39463d;
+}
+.class-report-table tbody td:not(:first-child){
+  font-variant-numeric:tabular-nums;
+}
+.class-report-sheet .table-scroll{max-height:340px}
+@media(max-width:760px){
+  .dataset-missing-sheet,.class-report-sheet{padding:13px}
+}

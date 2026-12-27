@@ -37,3 +37,5 @@ def test_research_insight_components_render(monkeypatch, tmp_path):
     assert 'id="weekdaysChart"' in analytics
     assert 'id="missingColumnsBody"' in dataset
     assert 'id="classReportBody"' in model
+    assert 'id="weekdayAuditMessage"' in dataset
+    assert 'id="majorityBaselineAccuracy"' in model

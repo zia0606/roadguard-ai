@@ -51,5 +51,10 @@
   <header><span class="chart-report-index">TABLE 03</span><h2>Missing-value review</h2><p>Columns with missing cells, ordered by the number of affected records.</p></header>
   <div class="table-scroll"><table class="data-table"><thead><tr><th>Column</th><th>Missing cells</th><th>Missing share</th></tr></thead><tbody id="missingColumnsBody"><tr><td colspan="3" class="empty-cell">Upload a dataset to inspect missing values.</td></tr></tbody></table></div>
 </section>
+
+<section class="dataset-weekday-audit">
+  <header><span class="chart-report-index">DATE / WEEKDAY CONSISTENCY</span><h2>Check the calendar coding</h2><p>The source weekday field is checked against the recorded date. RoadGuard uses a consistent ISO weekday for analysis and model inputs.</p></header>
+  <p id="weekdayAuditMessage" class="weekday-audit-message">Upload a dataset to run the date consistency check.</p>
+</section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/dataset.js') }}"></script>{% endblock %}

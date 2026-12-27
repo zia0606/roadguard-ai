@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pandas as pd
 
 
@@ -5,9 +7,10 @@ def synthetic_accidents(rows_per_class=12):
     rows = []
     for severity in (1, 2, 3, 4):
         for index in range(rows_per_class):
+            event_date = date(2021, 9, 1) + timedelta(days=index)
             rows.append({
-                "Date": f"{index + 1}/9/2021",
-                "Day_of_Week": (index % 7) + 1,
+                "Date": event_date.strftime("%d/%m/%Y"),
+                "Day_of_Week": event_date.isoweekday(),
                 "Time_of_Accident": f"{(index * 2) % 24:02d}:{(index * 5) % 60:02d}",
                 "Accident_Location_A": 1 + (index % 2),
                 "Accident_Location_A_Chainage_km": 100 + index * 0.5 + severity,

@@ -52,8 +52,8 @@ function renderClassReport(metrics) {
     if (!values || typeof values !== 'object') return;
 
     const row = document.createElement('tr');
-    const name = document.createElement('th');
-    name.scope = 'row';
+    const name = document.createElement('td');
+    name.className = 'class-name-cell';
     name.textContent = label;
     row.appendChild(name);
 

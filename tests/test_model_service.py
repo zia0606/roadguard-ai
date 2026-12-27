@@ -14,6 +14,7 @@ def test_feature_engineering_parses_time():
         "weather", "vehicle_type", "chainage_km", "hour", "minute"
     ]
     assert int(features.iloc[0]["hour"]) == 0
+    assert features.iloc[0]["day_of_week"] == "3"
 
 
 def test_training_saves_model_and_metrics(tmp_path):
@@ -33,6 +34,10 @@ def test_training_saves_model_and_metrics(tmp_path):
     assert metrics["unique_rows_before_target_filter"] == 48
     assert metrics["rows_used"] == 48
     assert 0 <= metrics["accuracy"] <= 1
+    assert 0 <= metrics["majority_baseline"]["accuracy"] <= 1
+    assert -1 <= metrics["accuracy_delta_vs_majority"] <= 1
+    assert len(metrics["dataset_sha256"]) == 64
+    assert metrics["weekday_audit"]["available"] is True
     assert len(metrics["confusion_matrix"]) == 4
     assert set(metrics["class_labels"]).issubset(metrics["classification_report"])
     for label in metrics["class_labels"]:

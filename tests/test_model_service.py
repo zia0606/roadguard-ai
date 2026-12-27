@@ -34,6 +34,9 @@ def test_training_saves_model_and_metrics(tmp_path):
     assert metrics["rows_used"] == 48
     assert 0 <= metrics["accuracy"] <= 1
     assert len(metrics["confusion_matrix"]) == 4
+    assert set(metrics["class_labels"]).issubset(metrics["classification_report"])
+    for label in metrics["class_labels"]:
+        assert {"precision", "recall", "f1-score", "support"}.issubset(metrics["classification_report"][label])
 
     saved = json.loads(metrics_path.read_text(encoding="utf-8"))
     assert saved["target"] == "Accident_Severity_C"

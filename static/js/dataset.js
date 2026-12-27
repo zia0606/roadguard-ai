@@ -9,6 +9,32 @@ function addCell(row, value, className = '') {
   row.appendChild(cell);
 }
 
+
+function renderMissingColumns(summary) {
+  const body = document.getElementById('missingColumnsBody');
+  if (!body) return;
+  body.replaceChildren();
+
+  const columns = Array.isArray(summary.missing_columns) ? [...summary.missing_columns] : [];
+  columns.sort((left, right) => Number(right.missing) - Number(left.missing));
+
+  if (columns.length === 0) {
+    const row = document.createElement('tr');
+    addCell(row, 'No missing values were reported in this dataset.', 'empty-cell');
+    row.firstChild.colSpan = 3;
+    body.appendChild(row);
+    return;
+  }
+
+  columns.forEach(column => {
+    const row = document.createElement('tr');
+    addCell(row, column.column);
+    addCell(row, Number(column.missing).toLocaleString('en-IN'));
+    addCell(row, Number(column.percent).toFixed(2) + '%');
+    body.appendChild(row);
+  });
+}
+
 function renderSummary(summary) {
   document.getElementById('datasetRows').textContent = Number(summary.rows).toLocaleString('en-IN');
   document.getElementById('datasetColumns').textContent = summary.column_count;
@@ -24,6 +50,7 @@ function renderSummary(summary) {
     addCell(row, Number(column.unique).toLocaleString('en-IN'));
     body.appendChild(row);
   });
+  renderMissingColumns(summary);
 }
 
 async function loadPreview() {

@@ -46,5 +46,10 @@
     <div class="experiment-caveat"><b>INTERPRETATION</b><p>A single held-out score does not establish that a model is safe, generalisable or suitable for real-world use.</p></div>
   </aside>
 </section>
+
+<section class="class-report-sheet">
+  <header><span class="chart-report-index">CLASS-LEVEL RESULTS / TABLE 01</span><h2>Performance by severity class</h2><p>Precision, recall and F1-score for each class in the held-out test set. Support is the number of actual test records in that class.</p></header>
+  <div class="table-scroll"><table class="data-table class-report-table"><thead><tr><th>Severity class</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>Support</th></tr></thead><tbody id="classReportBody"><tr><td colspan="5" class="empty-cell">Train the model to display class-level results.</td></tr></tbody></table></div>
+</section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/model.js') }}"></script>{% endblock %}

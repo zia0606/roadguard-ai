@@ -46,5 +46,10 @@
     <div class="table-scroll"><table class="data-table"><thead id="previewHead"><tr><th>Upload a dataset to preview columns</th></tr></thead><tbody id="previewBody"><tr><td class="empty-cell">No data loaded.</td></tr></tbody></table></div>
   </article>
 </section>
+
+<section class="dataset-missing-sheet">
+  <header><span class="chart-report-index">TABLE 03</span><h2>Missing-value review</h2><p>Columns with missing cells, ordered by the number of affected records.</p></header>
+  <div class="table-scroll"><table class="data-table"><thead><tr><th>Column</th><th>Missing cells</th><th>Missing share</th></tr></thead><tbody id="missingColumnsBody"><tr><td colspan="3" class="empty-cell">Upload a dataset to inspect missing values.</td></tr></tbody></table></div>
+</section>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/dataset.js') }}"></script>{% endblock %}

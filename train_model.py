@@ -20,4 +20,4 @@ if __name__ == "__main__":
     print(f"Majority baseline: {metrics['majority_baseline']['accuracy']:.3f} accuracy")
     print(f"Accuracy lift:     {metrics['accuracy_delta_vs_majority']:+.3f} vs majority baseline")
     print(f"Dataset SHA-256:   {metrics['dataset_sha256']}")
-    print(f"Metrics:           {ROOT / 'reports' / 'model_metrics.json'}
+    print(f"Metrics:           {ROOT / 'reports' / 'model_metrics.json'}")

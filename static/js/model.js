@@ -37,12 +37,61 @@ function renderMatrix(metrics) {
   document.getElementById('matrixStatus').textContent = metrics.testing_rows + ' held-out rows';
 }
 
+
+function renderClassReport(metrics) {
+  const root = document.getElementById('classReportBody');
+  if (!root) return;
+  root.replaceChildren();
+
+  const report = metrics.classification_report || {};
+  const labels = Array.isArray(metrics.class_labels) ? metrics.class_labels : [];
+  let rowCount = 0;
+
+  labels.forEach(label => {
+    const values = report[label];
+    if (!values || typeof values !== 'object') return;
+
+    const row = document.createElement('tr');
+    const name = document.createElement('th');
+    name.scope = 'row';
+    name.textContent = label;
+    row.appendChild(name);
+
+    [
+      values.precision,
+      values.recall,
+      values['f1-score']
+    ].forEach(value => {
+      const cell = document.createElement('td');
+      cell.textContent = Number.isFinite(Number(value)) ? (Number(value) * 100).toFixed(1) + '%' : '—';
+      row.appendChild(cell);
+    });
+
+    const support = document.createElement('td');
+    support.textContent = Number(values.support || 0).toLocaleString('en-IN');
+    row.appendChild(support);
+    root.appendChild(row);
+    rowCount += 1;
+  });
+
+  if (rowCount === 0) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 5;
+    cell.className = 'empty-cell';
+    cell.textContent = 'Class-level results are not present in the saved model report.';
+    row.appendChild(cell);
+    root.appendChild(row);
+  }
+}
+
 function renderMetrics(metrics) {
   setMetric('metricAccuracy', metrics.accuracy);
   setMetric('metricPrecision', metrics.macro_precision);
   setMetric('metricRecall', metrics.macro_recall);
   setMetric('metricF1', metrics.macro_f1);
   renderMatrix(metrics);
+  renderClassReport(metrics);
 }
 
 async function loadModelStatus() {

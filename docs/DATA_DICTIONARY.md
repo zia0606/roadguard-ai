@@ -15,7 +15,7 @@ The dataset description reports 8,116 records from four selected highway project
 | CSV column | Meaning / handling in RoadGuard AI |
 |---|---|
 | Date | Date of reported accident. Not used in the baseline prediction form. |
-| Day_of_Week | Day code, 1 Sunday through 7 Saturday. Used. |
+| Day_of_Week | The raw source code is not consistent across all source periods. RoadGuard retains this original field but derives an ISO weekday from Date (1 Monday through 7 Sunday) for analytics and model features. |
 | Time_of_Accident | Time in 24-hour format. Converted into hour and minute. Used. |
 | Accident_Location_A | Location type: 1 urban, 2 rural, 3 unallocated. Used. |
 | Accident_Location_A_Chainage_km | Chainage position in kilometres. Used as a numeric field. |
@@ -45,6 +45,8 @@ The target distributions observed in the checked public CSV copy are:
 
 The second-vehicle field was populated in 1,962 raw rows and blank in 6,154 raw rows; after exact-row deduplication, it is blank in 3,075 of 4,053 unique rows. The inspected CSV does not include latitude/longitude or a highway-segment identifier; consequently, the application does not plot chainage values as a geographic map.
 
+A separate consistency check parsed all 8,116 Date values as day/month/year and compared them with ISO weekdays. **1,614 raw rows (19.89%) have a recorded Day_of_Week code that does not agree with the calendar date**; the same check finds 807 mismatches among the 4,053 unique rows. The observed source coding is not uniform: the 2013–2017 rows follow Monday-first numbering, most 2022–2023 rows follow Sunday-first numbering, and a small number of additional rows disagree with either convention. RoadGuard therefore derives the standardized weekday directly from Date (Monday = 1 through Sunday = 7) for analytics and model inputs. It does not overwrite the original CSV column. Rows with unparseable dates fall back to their recorded weekday code and are reported in the audit.
+
 These counts describe the specific public CSV copy inspected. The app recalculates the counts for the file actually downloaded or uploaded, because a later source revision may differ.
 
 ## Feature-selection cautions
@@ -55,7 +57,9 @@ These counts describe the specific public CSV copy inspected. The app recalculat
 - Vehicle type is an attribute of a recorded accident, not necessarily known before a crash; its use makes this retrospective classification, not a pre-event warning model.
 - Do not describe the chainage field as GPS coordinates or use it for a map without a verified road-segment reference.
 - The checked public copy has a high exact-repeat rate (4,063 of 8,116 raw rows). The project collapses exact repeated rows for the analysis and model split, but the lack of an event ID means this is a defensible data-quality rule rather than verified provenance.
-- Report class-wise precision, recall and F1, not accuracy alone.
+- The raw weekday code is inconsistent with calendar dates in 1,614 rows. Use the Date-derived ISO weekday, not the raw numeric code, when interpreting the model input.
+- Report class-wise precision, recall and F1, and compare the Random Forest with a most-frequent-class baseline rather than reporting accuracy alone.
+- The random stratified holdout is drawn from the pooled dataset. Since no highway-segment ID is available, it is not a leave-one-highway-out test and does not establish performance on an unseen corridor.
 
 ## References for code mappings and context
 

@@ -41,3 +41,26 @@ def test_exact_duplicates_are_reported_and_collapsed_for_analysis():
 
     analytics = analytics_summary(duplicated)
     assert sum(item["count"] for item in analytics["severity"]) == 8
+
+
+def test_dataset_summary_reports_missing_values_by_column():
+    df = synthetic_accidents(4)
+    summary = dataset_summary(df)
+
+    missing = {item["column"]: item for item in summary["missing_columns"]}
+    vehicle_two = missing["Vehicle_Type_Involved_J_V2"]
+
+    assert summary["missing_cell_count"] == 12
+    assert vehicle_two["missing"] == 12
+    assert vehicle_two["percent"] == 75.0
+
+
+def test_analytics_summary_includes_weekday_distribution():
+    df = synthetic_accidents(4)
+    summary = analytics_summary(df)
+
+    weekdays = {item["label"]: item["count"] for item in summary["weekdays"]}
+
+    assert sum(weekdays.values()) == 16
+    assert weekdays["Sunday"] == 4
+    assert weekdays["Wednesday"] == 4

@@ -41,6 +41,7 @@ CATEGORICAL_FEATURES = [
 ]
 NUMERIC_FEATURES = ["chainage_km", "hour", "minute"]
 FEATURE_COLUMNS = CATEGORICAL_FEATURES + NUMERIC_FEATURES
+MODEL_FEATURE_SCHEMA_VERSION = "iso-weekday-v1"
 
 
 def build_features(source: pd.DataFrame) -> pd.DataFrame:
@@ -155,6 +156,7 @@ def train_model(
         "trained": True,
         "algorithm": "Random Forest Classifier",
         "target": TARGET_COLUMN,
+        "feature_schema_version": MODEL_FEATURE_SCHEMA_VERSION,
         "dataset_file": dataset_path.name,
         "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
         "weekday_audit": weekday_audit,
@@ -203,6 +205,18 @@ def load_metrics(metrics_path: str | Path) -> dict[str, Any] | None:
         return json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return None
+
+
+def model_is_current(model_path: str | Path, metrics_path: str | Path) -> bool:
+    """Check that a saved model was trained with the active feature schema."""
+    if not Path(model_path).exists():
+        return False
+    metrics = load_metrics(metrics_path)
+    return bool(
+        metrics
+        and metrics.get("trained") is True
+        and metrics.get("feature_schema_version") == MODEL_FEATURE_SCHEMA_VERSION
+    )
 
 
 def predict_one(payload: dict[str, Any], model_path: str | Path) -> dict[str, Any]:

@@ -8,7 +8,7 @@
 
 - **Overview dashboard** — dataset/model readiness and project workflow.
 - **Severity prediction** — form-based inference after the model has been trained.
-- **Accident hotspots** — checks whether verified geographic fields exist; it never invents coordinates.
+- **Accident hotspots** — interactive study-area coverage map for the verified Zenodo source; automatically switches to aggregated accident-coordinate clusters and record-level filters when valid latitude/longitude fields are supplied. It never invents incident locations.
 - **Analytics & reports** — severity, weather, time-of-day, weekday and vehicle charts.
 - **Dataset explorer** — CSV upload, schema inspection, missing values, duplicates and row preview.
 - **Model evaluation** — compare a Random Forest with a most-frequent-class reference and inspect held-out metrics, a confusion matrix and per-class precision, recall and F1-score.
@@ -23,6 +23,7 @@
 - Machine learning: scikit-learn Random Forest classifier
 - Model persistence: joblib
 - Charts: Chart.js
+- Interactive maps: Leaflet with OpenStreetMap/CARTO basemaps
 - Tests: pytest
 
 ## Run locally (Windows)
@@ -109,14 +110,14 @@ roadguard-ai/
 2. `Causes_D` is excluded because it may be established after an incident.
 3. `Vehicle_Type_Involved_J_V2` is excluded because it is mostly missing in the inspected public copy.
 4. Vehicle type is an attribute of a recorded accident, so this is retrospective severity classification, not a pre-event warning model.
-5. The selected dataset has chainage values but no latitude/longitude or highway-segment identifier. A true geographic hotspot map is therefore unavailable until verified location data is added.
+5. The selected dataset has chainage values but no latitude/longitude or per-row highway-segment identifier. The map displays the four study areas and published record totals as geographic coverage references only; it does not plot individual accidents. A record-level hotspot map requires verified coordinates or a documented road-and-chainage calibration.
 6. The inspected CSV copy contained many exact repeated rows. The app reports them and uses a deduplicated analysis view to reduce duplicate leakage, while preserving the original CSV. Because there is no unique accident ID, this remains a documented assumption.
 7. The raw weekday codes are inconsistent with calendar dates in part of the source. RoadGuard derives ISO weekday values (Monday = 1 through Sunday = 7) from Date for model features and charts, and reports source-code mismatches.
 8. The random stratified holdout samples the pooled dataset. The absence of a highway-segment identifier prevents a leave-one-corridor-out evaluation, so the score should not be described as proof of generalisation to unseen highways.
 9. The model is an academic prototype, not a certified safety tool. Do not use it for real-time driving, enforcement or emergency-response decisions.
 ## Academic documents
 
-Draft synopsis, data dictionary, research-paper structure, test plan and viva questions are available in `docs/`. Replace placeholders with your college details and insert actual experimental results after training. Follow your department's required format if it differs.
+Draft synopsis, data dictionary, research-paper structure, map methodology, test plan and viva questions are available in `docs/`. Replace placeholders with your college details and insert actual experimental results after training. Follow your department's required format if it differs.
 
 ## Dataset citation
 

@@ -275,3 +275,262 @@ def hotspot_readiness(df: pd.DataFrame) -> dict[str, Any]:
         "message": "The selected CSV has chainage values but no latitude/longitude and no highway-segment identifier. Chainage values from different highway stretches must not be combined into a single geographic hotspot map.",
         "columns": [],
     }
+
+
+# The public Zenodo record publishes this checksum for the original CSV.
+# It is used only to decide whether the study-area metadata below applies.
+SOURCE_DATASET_MD5 = "d56fc2265d1a5819ab7638cc50613592"
+SOURCE_DATASET_RECORDS = 8116
+
+# The paper reports record totals for these four study areas. Coordinates are
+# locality/city-centre reference anchors only: they are NOT accident coordinates
+# and the dashed links in the UI are schematic, not surveyed road alignments.
+STUDY_AREA_COVERAGE = [
+    {
+        "id": "pune-solapur",
+        "name": "Pune–Solapur",
+        "region": "Maharashtra, India",
+        "road_reference": "NH-9 (numbering cited in the study)",
+        "source_records": 2804,
+        "chainage_ranges": ["144.400–249.000 km"],
+        "anchors": [
+            {"name": "Pune", "latitude": 18.5204, "longitude": 73.8567, "role": "City reference"},
+            {"name": "Solapur", "latitude": 17.6800, "longitude": 75.9200, "role": "City reference"},
+        ],
+    },
+    {
+        "id": "barwa-adda-panagarh",
+        "name": "Barwa Adda–Panagarh",
+        "region": "Jharkhand and West Bengal, India",
+        "road_reference": "NH-2 (numbering cited in the study)",
+        "source_records": 3710,
+        "chainage_ranges": ["398.240–521.120 km"],
+        "anchors": [
+            {"name": "Barwa Adda", "latitude": 23.85326, "longitude": 86.42086, "role": "Locality reference"},
+            {"name": "Panagarh", "latitude": 23.45606, "longitude": 87.44718, "role": "Town reference"},
+        ],
+    },
+    {
+        "id": "chengapally-walayar",
+        "name": "Chengapally–Walayar",
+        "region": "Tamil Nadu–Kerala border region, India",
+        "road_reference": "Chengapally–Walayar study stretch",
+        "source_records": 422,
+        "chainage_ranges": ["102.035–144.680 km", "170.880–183.010 km"],
+        "anchors": [
+            {"name": "Chengapally", "latitude": 11.198789, "longitude": 77.422768, "role": "Town reference"},
+            {"name": "Walayar", "latitude": 10.8428, "longitude": 76.8388, "role": "Town reference"},
+        ],
+    },
+    {
+        "id": "nagpur-region",
+        "name": "Nagpur region",
+        "region": "Maharashtra, India",
+        "road_reference": "Regional study area; highway segment not specified",
+        "source_records": 1180,
+        "chainage_ranges": [],
+        "anchors": [
+            {"name": "Nagpur", "latitude": 21.1500, "longitude": 79.0900, "role": "Regional city reference"},
+        ],
+    },
+]
+
+
+def _coordinate_column_pair(df: pd.DataFrame) -> tuple[str | None, str | None]:
+    """Find a conventional latitude/longitude pair without guessing other fields."""
+    lookup = {str(column).strip().casefold(): str(column) for column in df.columns}
+    latitude = next((lookup[name] for name in ("latitude", "lat") if name in lookup), None)
+    longitude = next((lookup[name] for name in ("longitude", "lon", "lng", "long") if name in lookup), None)
+    return latitude, longitude
+
+
+def _map_filter_frame(df: pd.DataFrame, filters: dict[str, Any] | None) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Apply only documented categorical filters to a deduplicated analysis view."""
+    filtered = unique_analysis_frame(df)
+    applied: dict[str, int] = {}
+    filter_specs = {
+        "severity": ("Accident_Severity_C", {1, 2, 3, 4}),
+        "location_type": ("Accident_Location_A", {1, 2, 3}),
+        "roadside": ("Accident_Location_A_Chainage_km_RoadSide", {1, 2}),
+    }
+
+    for filter_name, (column, allowed_values) in filter_specs.items():
+        raw_value = (filters or {}).get(filter_name, "")
+        if raw_value in (None, ""):
+            continue
+        try:
+            value = int(raw_value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid {filter_name} filter.") from exc
+        if value not in allowed_values:
+            raise ValueError(f"Unsupported {filter_name} filter value: {value}.")
+        if column not in filtered.columns:
+            raise ValueError(f"The dataset does not contain {column}, required for this filter.")
+        numeric_values = pd.to_numeric(filtered[column], errors="coerce")
+        filtered = filtered.loc[numeric_values.eq(value)].copy()
+        applied[filter_name] = value
+
+    return filtered, applied
+
+
+def _coordinate_features(df: pd.DataFrame, latitude_column: str, longitude_column: str) -> tuple[list[dict[str, Any]], int, int]:
+    """Create approximately 100 m coordinate clusters, not one marker per row."""
+    latitude = pd.to_numeric(df[latitude_column], errors="coerce")
+    longitude = pd.to_numeric(df[longitude_column], errors="coerce")
+    valid = latitude.between(-90, 90) & longitude.between(-180, 180)
+    valid_df = df.loc[valid].copy()
+    if valid_df.empty:
+        return [], 0, int(len(df))
+
+    valid_df["_map_lat"] = latitude.loc[valid].round(3)
+    valid_df["_map_lon"] = longitude.loc[valid].round(3)
+    features: list[dict[str, Any]] = []
+
+    for (grid_lat, grid_lon), group in valid_df.groupby(["_map_lat", "_map_lon"], sort=False):
+        severity_breakdown = (
+            _distribution(group[TARGET_COLUMN], SEVERITY_LABELS)
+            if TARGET_COLUMN in group.columns else []
+        )
+        features.append({
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    round(float(pd.to_numeric(group[longitude_column], errors="coerce").mean()), 6),
+                    round(float(pd.to_numeric(group[latitude_column], errors="coerce").mean()), 6),
+                ],
+            },
+            "properties": {
+                "count": int(len(group)),
+                "grid_latitude": float(grid_lat),
+                "grid_longitude": float(grid_lon),
+                "severity_breakdown": severity_breakdown,
+            },
+        })
+
+    return features, int(valid.sum()), int((~valid).sum())
+
+
+def hotspot_map_payload(
+    df: pd.DataFrame,
+    *,
+    reference_dataset: bool = False,
+    filters: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a truthful map payload from coordinates or verified source metadata.
+
+    The original Zenodo CSV has no per-incident coordinates and no corridor key.
+    Its publication does describe four study areas and their record totals; those
+    can be shown as coverage references only after the raw-file checksum matches.
+    """
+    latitude_column, longitude_column = _coordinate_column_pair(df)
+    if latitude_column and longitude_column:
+        filtered, applied_filters = _map_filter_frame(df, filters)
+        features, valid_rows, invalid_rows = _coordinate_features(
+            filtered, latitude_column, longitude_column
+        )
+        raw_rows = int(len(df))
+        analysis_rows = int(len(unique_analysis_frame(df)))
+        map_mode = "incident_coordinates" if valid_rows else "invalid_coordinates"
+        message = (
+            "Markers aggregate valid accident coordinates into approximately 0.001° cells. "
+            "Use the filters to inspect the mapped records."
+            if valid_rows else
+            "Latitude and longitude columns were found, but no valid coordinate pairs remain after validation and filtering."
+        )
+        return {
+            "loaded": True,
+            "available": bool(valid_rows),
+            "mode": map_mode,
+            "message": message,
+            "scope_note": "Coordinate clusters are derived from the supplied CSV. Each marker represents one rounded coordinate cell, not necessarily one accident.",
+            "filters_supported": True,
+            "filters_applied": applied_filters,
+            "coordinate_columns": {
+                "latitude": latitude_column,
+                "longitude": longitude_column,
+            },
+            "summary": {
+                "raw_records": raw_rows,
+                "analysis_records": analysis_rows,
+                "duplicate_records": int(df.duplicated().sum()),
+                "filtered_records": int(len(filtered)),
+                "mappable_incident_rows": valid_rows,
+                "invalid_coordinate_rows": invalid_rows,
+                "map_clusters": int(len(features)),
+            },
+            "feature_collection": {
+                "type": "FeatureCollection",
+                "features": features,
+            },
+            "coverage_areas": [],
+        }
+
+    if reference_dataset:
+        return {
+            "loaded": True,
+            "available": True,
+            "mode": "study_area_coverage",
+            "message": (
+                "The verified Zenodo source identifies four study areas and their record totals, "
+                "but the CSV does not identify which corridor each row belongs to. The map therefore "
+                "shows study-area reference anchors only, not individual accident locations."
+            ),
+            "scope_note": (
+                "Pins are locality/city reference anchors. Dashed connectors are schematic links, "
+                "not surveyed road alignments. No accident-level location is inferred from chainage."
+            ),
+            "filters_supported": False,
+            "summary": {
+                "raw_records": int(len(df)),
+                "analysis_records": int(len(unique_analysis_frame(df))),
+                "duplicate_records": int(df.duplicated().sum()),
+                "study_areas": int(len(STUDY_AREA_COVERAGE)),
+                "source_study_area_records": int(sum(area["source_records"] for area in STUDY_AREA_COVERAGE)),
+                "mappable_incident_rows": 0,
+            },
+            "feature_collection": {"type": "FeatureCollection", "features": []},
+            "coverage_areas": STUDY_AREA_COVERAGE,
+        }
+
+    segment_columns = [
+        str(column) for column in df.columns
+        if any(token in str(column).casefold() for token in ("highway_id", "road_segment", "corridor_id", "route_id"))
+    ]
+    if segment_columns:
+        return {
+            "loaded": True,
+            "available": False,
+            "mode": "segment_only",
+            "message": "A route or segment identifier is present, but the file has no coordinate pair or verified route geometry to place it on a map.",
+            "scope_note": "A route identifier alone is not a latitude/longitude location.",
+            "filters_supported": False,
+            "summary": {
+                "raw_records": int(len(df)),
+                "analysis_records": int(len(unique_analysis_frame(df))),
+                "duplicate_records": int(df.duplicated().sum()),
+                "mappable_incident_rows": 0,
+            },
+            "feature_collection": {"type": "FeatureCollection", "features": []},
+            "coverage_areas": [],
+        }
+
+    return {
+        "loaded": True,
+        "available": False,
+        "mode": "not_available",
+        "message": (
+            "This dataset has no latitude/longitude pair and no verified study-area metadata. "
+            "Chainage alone cannot locate an accident without its highway reference."
+        ),
+        "scope_note": "Add validated latitude/longitude fields or a documented highway-and-chainage reference to enable geographic mapping.",
+        "filters_supported": False,
+        "summary": {
+            "raw_records": int(len(df)),
+            "analysis_records": int(len(unique_analysis_frame(df))),
+            "duplicate_records": int(df.duplicated().sum()),
+            "mappable_incident_rows": 0,
+        },
+        "feature_collection": {"type": "FeatureCollection", "features": []},
+        "coverage_areas": [],
+    }

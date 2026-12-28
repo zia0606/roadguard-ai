@@ -7,6 +7,7 @@ from services.data_service import (
     standardized_weekday_codes,
     validate_dataset,
     weekday_quality_audit,
+    hotspot_map_payload,
 )
 from tests.helpers import synthetic_accidents
 
@@ -87,3 +88,57 @@ def test_weekday_codes_are_standardized_from_date_across_source_conventions():
     assert audit["mismatched_rows"] == 2
     assert "Monday = 1" in audit["standardized_convention"]
 
+
+
+def test_reference_dataset_map_shows_study_areas_not_accident_points():
+    payload = hotspot_map_payload(synthetic_accidents(1), reference_dataset=True)
+
+    assert payload["available"] is True
+    assert payload["mode"] == "study_area_coverage"
+    assert len(payload["coverage_areas"]) == 4
+    assert payload["summary"]["source_study_area_records"] == 8116
+    assert payload["summary"]["mappable_incident_rows"] == 0
+    assert sum(area["source_records"] for area in payload["coverage_areas"]) == 8116
+    assert all(area["anchors"] for area in payload["coverage_areas"])
+    assert "No accident-level location" in payload["scope_note"]
+
+
+def test_coordinate_map_clusters_valid_rows_and_reports_invalid_coordinates():
+    df = synthetic_accidents(3)
+    df["Latitude"] = 18.5000
+    df["Longitude"] = 73.8000
+    df.loc[0, "Latitude"] = 95.0
+
+    payload = hotspot_map_payload(df, filters={"severity": "1"})
+
+    assert payload["mode"] == "incident_coordinates"
+    assert payload["filters_applied"] == {"severity": 1}
+    assert payload["summary"]["filtered_records"] == 3
+    assert payload["summary"]["mappable_incident_rows"] == 2
+    assert payload["summary"]["invalid_coordinate_rows"] == 1
+    assert len(payload["feature_collection"]["features"]) == 1
+    feature = payload["feature_collection"]["features"][0]
+    assert feature["properties"]["count"] == 2
+    assert feature["properties"]["severity_breakdown"][0]["label"] == "Fatal"
+
+
+def test_unverified_dataset_without_coordinates_does_not_get_reference_markers():
+    payload = hotspot_map_payload(synthetic_accidents(2), reference_dataset=False)
+
+    assert payload["available"] is False
+    assert payload["mode"] == "not_available"
+    assert payload["coverage_areas"] == []
+    assert payload["summary"]["mappable_incident_rows"] == 0
+
+
+def test_map_filter_values_are_validated():
+    import pytest
+
+    df = synthetic_accidents(2)
+    df["Latitude"] = 18.5
+    df["Longitude"] = 73.8
+    with pytest.raises(ValueError, match="Unsupported severity"):
+        hotspot_map_payload(
+            df,
+            filters={"severity": "99"},
+        )

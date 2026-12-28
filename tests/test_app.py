@@ -65,3 +65,40 @@ def test_legacy_model_is_not_reported_as_trained_or_used(monkeypatch, tmp_path):
     })
     assert prediction.status_code == 503
     assert "older feature mapping" in prediction.get_json()["error"]
+
+
+def test_hotspots_api_returns_filtered_coordinate_clusters(monkeypatch, tmp_path):
+    from tests.helpers import synthetic_accidents
+
+    df = synthetic_accidents(2)
+    df["Latitude"] = 18.5000
+    df["Longitude"] = 73.8000
+    monkeypatch.setattr(app_module, "_load_dataset", lambda: df)
+    monkeypatch.setattr(app_module, "_is_reference_dataset_file", lambda: False)
+    monkeypatch.setattr(app_module, "DATASET_PATH", tmp_path / "not-the-reference.csv")
+
+    client = app_module.app.test_client()
+    response = client.get("/api/hotspots?severity=1")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["mode"] == "incident_coordinates"
+    assert payload["filters_applied"] == {"severity": 1}
+    assert payload["summary"]["mappable_incident_rows"] == 2
+    assert payload["summary"]["map_clusters"] == 1
+
+
+def test_hotspots_api_rejects_invalid_map_filter(monkeypatch, tmp_path):
+    from tests.helpers import synthetic_accidents
+
+    df = synthetic_accidents(2)
+    df["Latitude"] = 18.5000
+    df["Longitude"] = 73.8000
+    monkeypatch.setattr(app_module, "_load_dataset", lambda: df)
+    monkeypatch.setattr(app_module, "_is_reference_dataset_file", lambda: False)
+    monkeypatch.setattr(app_module, "DATASET_PATH", tmp_path / "not-the-reference.csv")
+
+    response = app_module.app.test_client().get("/api/hotspots?severity=9")
+
+    assert response.status_code == 400
+    assert "Unsupported severity" in response.get_json()["error"]

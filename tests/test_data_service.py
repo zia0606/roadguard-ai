@@ -100,7 +100,7 @@ def test_reference_dataset_map_shows_study_areas_not_accident_points():
     assert payload["summary"]["mappable_incident_rows"] == 0
     assert sum(area["source_records"] for area in payload["coverage_areas"]) == 8116
     assert all(area["anchors"] for area in payload["coverage_areas"])
-    assert "not accident locations" in payload["scope_note"]
+    assert "No accident-level location" in payload["scope_note"]
 
 
 def test_coordinate_map_clusters_valid_rows_and_reports_invalid_coordinates():

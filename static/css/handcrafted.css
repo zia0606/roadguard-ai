@@ -1847,3 +1847,23 @@ button,input,select{font:inherit}
   .map-method-footer{grid-template-columns:1fr;gap:8px;padding:16px}
   .map-legend{gap:9px 13px}
 }
+
+/* The legend uses HTML hidden attributes, so preserve them against the flex rule. */
+.map-legend>span[hidden]{display:none!important}
+.map-legend .legend-swatch{
+  width:8px;
+  height:8px;
+  display:inline-block;
+  flex:0 0 8px;
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:50%;
+  box-shadow:0 0 0 1px rgba(43,54,48,.18);
+}
+.legend-fatal .legend-swatch{background:#a94737}
+.legend-grievous .legend-swatch{background:#bd8050}
+.legend-minor .legend-swatch{background:#71877b}
+.legend-no-injury .legend-swatch{background:#7d8a90}
+.map-legend .legend-incident{
+  background:#88938c;
+  box-shadow:0 0 0 1px #88938c;
+}

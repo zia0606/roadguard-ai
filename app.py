@@ -5,6 +5,7 @@ This is not a crash-occurrence or real-time road-risk warning system.
 """
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import pandas as pd
@@ -15,8 +16,9 @@ from services.data_service import (
     analytics_summary,
     dataset_preview,
     dataset_summary,
-    hotspot_readiness,
+    hotspot_map_payload,
     read_csv_safely,
+    SOURCE_DATASET_MD5,
     validate_dataset,
 )
 from services.model_service import load_metrics, model_is_current, predict_one, train_model
@@ -154,12 +156,43 @@ def analytics_api():
     return jsonify({"loaded": True, "summary": analytics_summary(df)})
 
 
+def _is_reference_dataset_file() -> bool:
+    """Return True only for the byte-identical CSV published in the Zenodo record."""
+    try:
+        checksum = hashlib.md5(DATASET_PATH.read_bytes()).hexdigest()
+    except OSError:
+        return False
+    return checksum == SOURCE_DATASET_MD5
+
+
 @app.get("/api/hotspots")
 def hotspots_api():
     df = _load_dataset()
     if df is None:
-        return jsonify({"loaded": False, "available": False, "message": "Upload the accident CSV first."})
-    return jsonify({"loaded": True, **hotspot_readiness(df)})
+        return jsonify({
+            "loaded": False,
+            "available": False,
+            "mode": "dataset_missing",
+            "message": "Upload or download the accident CSV to open the map.",
+            "summary": {},
+            "coverage_areas": [],
+            "feature_collection": {"type": "FeatureCollection", "features": []},
+        }), 404
+
+    filters = {
+        "severity": request.args.get("severity", ""),
+        "location_type": request.args.get("location_type", ""),
+        "roadside": request.args.get("roadside", ""),
+    }
+    try:
+        payload = hotspot_map_payload(
+            df,
+            reference_dataset=_is_reference_dataset_file(),
+            filters=filters,
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(payload)
 
 
 @app.get("/api/model/status")

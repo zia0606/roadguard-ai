@@ -164,3 +164,14 @@ def test_map_readiness_requires_both_latitude_and_longitude_columns():
     assert summary_with_pair["map_ready"] is True
     assert readiness_with_pair["available"] is True
     assert readiness_with_pair["columns"] == ["Latitude", "Longitude"]
+    assert summary_with_pair["valid_coordinate_rows"] == len(df)
+
+    df["Latitude"] = 95.0
+    df["Longitude"] = 200.0
+    invalid_summary = dataset_summary(df)
+    invalid_readiness = hotspot_readiness(df)
+    assert invalid_summary["has_coordinates"] is True
+    assert invalid_summary["valid_coordinate_rows"] == 0
+    assert invalid_summary["map_ready"] is False
+    assert invalid_readiness["available"] is False
+    assert invalid_readiness["mode"] == "invalid_coordinates"

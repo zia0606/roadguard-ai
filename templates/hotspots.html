@@ -1,37 +1,147 @@
 {% extends "base.html" %}
+{% block page_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
 {% block content %}
 <section class="page-heading location-page-heading">
-  <div class="eyebrow">LOCATION AUDIT / 03</div>
-  <h1>Can these records be mapped?</h1>
-  <p class="lead">Before plotting a hotspot, we check whether each accident can be placed on a known road and geographic position.</p>
+  <div class="eyebrow">GEOGRAPHIC INTELLIGENCE / 03</div>
+  <h1>Accident geography & study coverage</h1>
+  <p class="lead">Explore the places represented by the source study, or inspect validated accident-coordinate clusters when a geocoded dataset is supplied.</p>
 </section>
 
-<section class="location-audit-sheet">
-  <header class="location-sheet-head">
-    <div><span class="form-sheet-label">GEOGRAPHIC READINESS CHECK</span><h2>Location data availability</h2></div>
-    <span class="tag tag-neutral">Dataset-dependent</span>
+<section class="map-truth-note" aria-live="polite">
+  <div class="map-truth-mark">i</div>
+  <div>
+    <span class="map-truth-label">MAP DATA SCOPE</span>
+    <p id="mapScopeMessage">Checking the dataset's geographic fields…</p>
+  </div>
+</section>
+
+<section class="map-metric-row" aria-label="Map data summary">
+  <article class="map-metric">
+    <span>CSV records</span>
+    <strong id="mapRawRecords">—</strong>
+    <small>Original file rows</small>
+  </article>
+  <article class="map-metric">
+    <span>Analysis records</span>
+    <strong id="mapAnalysisRecords">—</strong>
+    <small>Exact repeats collapsed</small>
+  </article>
+  <article class="map-metric">
+    <span id="mapCoverageLabel">Study areas</span>
+    <strong id="mapCoverageCount">—</strong>
+    <small id="mapCoverageNote">Source-described coverage</small>
+  </article>
+  <article class="map-metric map-metric-emphasis">
+    <span>Incident rows mapped</span>
+    <strong id="mapIncidentRows">—</strong>
+    <small id="mapIncidentNote">Requires row-level coordinates</small>
+  </article>
+</section>
+
+<section class="map-workbench">
+  <header class="map-workbench-head">
+    <div>
+      <span class="form-sheet-label">INTERACTIVE GEOGRAPHIC VIEW</span>
+      <h2 id="mapViewTitle">Study-area footprint</h2>
+      <p id="mapViewSubtitle">Reference locations from the published dataset description.</p>
+    </div>
+    <div class="map-workbench-actions">
+      <label class="map-focus-control" for="mapAreaFocus">
+        <span>FOCUS AREA</span>
+        <select id="mapAreaFocus">
+          <option value="all">All study areas</option>
+        </select>
+      </label>
+      <button class="button button-secondary map-fit-button" id="fitMapButton" type="button">Fit map</button>
+    </div>
   </header>
-  <div id="hotspotState" class="map-readiness">
-    <div class="map-readiness-icon">◎</div>
-    <div><h2>Checking location fields</h2><p>Upload the accident dataset to inspect its geographic coverage.</p></div>
-  </div>
 
-  <div class="location-requirements">
-    <article class="location-requirement">
-      <span class="requirement-index">01</span><div><h3>Geographic position</h3><p>Latitude and longitude, or an equivalent verified geocoding source.</p></div><span class="requirement-status">Required</span>
-    </article>
-    <article class="location-requirement">
-      <span class="requirement-index">02</span><div><h3>Road identity</h3><p>A highway or route-segment identifier to interpret a chainage value.</p></div><span class="requirement-status">Required</span>
-    </article>
-    <article class="location-requirement">
-      <span class="requirement-index">03</span><div><h3>Consistent location basis</h3><p>Records must use the same reference system before locations are compared.</p></div><span class="requirement-status">Required</span>
-    </article>
+  <div class="map-layout">
+    <div class="map-card">
+      <div class="map-card-topline">
+        <span><i class="map-live-dot"></i> GEOGRAPHIC LAYER</span>
+        <span id="mapModeLabel" class="map-mode-label">Loading</span>
+      </div>
+      <div id="accidentCoverageMap" role="application" aria-label="Interactive map showing RoadGuard study-area coverage or validated accident-coordinate clusters">
+        <div class="map-loading" id="mapLoading">Preparing geographic view…</div>
+      </div>
+      <div class="map-legend" id="mapLegend">
+        <span><i class="legend-dot legend-anchor"></i> Locality reference</span>
+        <span><i class="legend-line"></i> Schematic connector, not road geometry</span>
+        <span><i class="legend-dot legend-incident"></i> Aggregated accident-coordinate cell</span>
+      </div>
+      <div class="map-attribution-note">Basemap © OpenStreetMap contributors. Reference anchors are not accident coordinates.</div>
+    </div>
+
+    <aside class="coverage-rail">
+      <div class="coverage-rail-head">
+        <div>
+          <span class="form-sheet-label">SOURCE REGISTER</span>
+          <h3 id="coverageRailTitle">Study areas</h3>
+        </div>
+        <span id="coverageRailCount" class="coverage-rail-count">—</span>
+      </div>
+      <div id="studyAreaList" class="study-area-list">
+        <p class="map-empty-state">Reading study-area metadata…</p>
+      </div>
+      <div id="coverageRailNote" class="coverage-rail-note">
+        The source file does not assign individual accident rows to a mapped corridor.
+      </div>
+    </aside>
   </div>
 </section>
 
-<section class="location-method-note">
-  <div class="method-note-number">NOTE / 01</div>
-  <div><h2>Why we do not draw a map yet</h2><p>The selected Indian highway CSV includes chainage in kilometres, but it does not provide latitude/longitude or a separate highway-segment identifier. Chainage values from different roads can overlap. Showing them as one map would suggest geographic precision the source does not provide.</p><p>Once a verified geocoded dataset or reliable route-segment reference is available, this page can support a defensible hotspot view.</p></div>
+<section id="coordinateFilters" class="coordinate-filter-panel" hidden>
+  <header>
+    <div>
+      <span class="form-sheet-label">RECORD-LEVEL FILTERS</span>
+      <h2>Filter mapped accidents</h2>
+      <p>These filters are active only when the uploaded CSV contains valid latitude and longitude for individual records.</p>
+    </div>
+    <button id="clearMapFilters" class="button button-secondary" type="button">Clear filters</button>
+  </header>
+  <div class="coordinate-filter-grid">
+    <label for="mapSeverityFilter">Severity
+      <select id="mapSeverityFilter">
+        <option value="">All severity classes</option>
+        <option value="1">Fatal</option>
+        <option value="2">Grievous injury</option>
+        <option value="3">Minor injury</option>
+        <option value="4">No injury</option>
+      </select>
+    </label>
+    <label for="mapLocationFilter">Location type
+      <select id="mapLocationFilter">
+        <option value="">All location types</option>
+        <option value="1">Urban</option>
+        <option value="2">Rural</option>
+        <option value="3">Unallocated</option>
+      </select>
+    </label>
+    <label for="mapRoadsideFilter">Road side
+      <select id="mapRoadsideFilter">
+        <option value="">Both sides</option>
+        <option value="1">Left-hand side</option>
+        <option value="2">Right-hand side</option>
+      </select>
+    </label>
+  </div>
+  <p id="mapFilterResult" class="map-filter-result" aria-live="polite"></p>
+</section>
+
+<section class="map-method-footer">
+  <div class="map-method-index">METHOD / 01</div>
+  <div>
+    <h2>What a hotspot means in this project</h2>
+    <p>A geographic hotspot requires a defensible location for each accident and a consistent road reference. Chainage is distance along a particular road; without the road identity, the same chainage can refer to unrelated places. The current source map therefore shows the four published study areas only. A future geocoded upload is grouped into small coordinate cells before display.</p>
+    <p>RoadGuard reports historical accident patterns. It does not predict where a future crash will occur and is not a live road-risk or navigation system.</p>
+    <a href="https://zenodo.org/records/16946653" target="_blank" rel="noopener noreferrer">Open the dataset source</a>
+  </div>
 </section>
 {% endblock %}
-{% block page_scripts %}<script src="{{ url_for('static', filename='js/hotspots.js') }}"></script>{% endblock %}
+{% block page_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/hotspots.js') }}"></script>
+{% endblock %}

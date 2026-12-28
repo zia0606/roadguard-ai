@@ -134,8 +134,11 @@ def test_unverified_dataset_without_coordinates_does_not_get_reference_markers()
 def test_map_filter_values_are_validated():
     import pytest
 
+    df = synthetic_accidents(2)
+    df["Latitude"] = 18.5
+    df["Longitude"] = 73.8
     with pytest.raises(ValueError, match="Unsupported severity"):
         hotspot_map_payload(
-            synthetic_accidents(2),
+            df,
             filters={"severity": "99"},
         )

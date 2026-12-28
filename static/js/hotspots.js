@@ -117,7 +117,10 @@
       if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
         map.setView(bounds.getCenter(), 10);
       } else {
-        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 7 });
+        const maxZoom = currentMode === 'incident_coordinates'
+          ? 11
+          : (elements.areaFocus.value && elements.areaFocus.value !== 'all' ? 10 : 6);
+        map.fitBounds(bounds, { padding: [32, 32], maxZoom });
       }
     } else {
       map.setView([22.8, 79.0], 5);
@@ -164,7 +167,7 @@
         connector.bindPopup(makePopup(
           area.name,
           [
-            ['Published records', number(area.source_records)],
+            ['Study-area records', number(area.source_records)],
             ['Road reference', area.road_reference || 'Not specified'],
             ['Chainage', chainage],
           ],
@@ -185,17 +188,20 @@
           anchor.name,
           [
             ['Study area', area.name],
-            ['Published records', number(area.source_records)],
+            ['Study-area records', number(area.source_records)],
             ['Reference type', anchor.role || 'Locality reference'],
           ],
-          'This is a town/locality reference anchor, not an accident coordinate.'
+          'This is a locality reference only. The count belongs to the whole study area and is not assigned to this point.'
         ));
       });
     });
 
     if (visibleAreas.length && allCoordinates.length) {
       if (allCoordinates.length === 1) map.setView(allCoordinates[0], 9);
-      else map.fitBounds(L.latLngBounds(allCoordinates), { padding: [35, 35], maxZoom: 6 });
+      else map.fitBounds(L.latLngBounds(allCoordinates), {
+        padding: [35, 35],
+        maxZoom: selected === 'all' ? 6 : 10,
+      });
     } else {
       map.setView([22.8, 79.0], 5);
     }
@@ -277,7 +283,7 @@
       top.className = 'study-area-item-top';
       top.append(
         textNode('strong', area.name),
-        textNode('b', number(area.source_records), 'study-area-count')
+        textNode('b', number(area.source_records) + ' rows', 'study-area-count')
       );
       const region = textNode('span', area.region, 'study-area-region');
       const road = textNode('span', area.road_reference || 'Road reference not specified', 'study-area-road');
@@ -321,6 +327,18 @@
 
   function updateMetrics(payload) {
     const summary = payload.summary || {};
+
+    if (payload.mode === 'dataset_missing') {
+      elements.raw.textContent = '—';
+      elements.analysis.textContent = '—';
+      elements.coverageLabel.textContent = 'Map clusters';
+      elements.coverage.textContent = '—';
+      elements.coverageNote.textContent = 'Dataset not loaded';
+      elements.incidentRows.textContent = '—';
+      elements.incidentNote.textContent = 'Load a CSV to inspect map readiness';
+      return;
+    }
+
     elements.raw.textContent = number(summary.raw_records);
     elements.analysis.textContent = number(summary.analysis_records);
 
@@ -330,12 +348,18 @@
       elements.coverageNote.textContent = 'Named in the published study';
       elements.incidentRows.textContent = '0';
       elements.incidentNote.textContent = 'No incident GPS in source CSV';
-    } else {
+    } else if (payload.mode === 'incident_coordinates' || payload.mode === 'invalid_coordinates') {
       elements.coverageLabel.textContent = 'Map clusters';
       elements.coverage.textContent = number(summary.map_clusters);
       elements.coverageNote.textContent = 'Aggregated coordinate cells';
       elements.incidentRows.textContent = number(summary.mappable_incident_rows);
       elements.incidentNote.textContent = number(summary.invalid_coordinate_rows) + ' invalid or missing coordinate rows';
+    } else {
+      elements.coverageLabel.textContent = 'Map clusters';
+      elements.coverage.textContent = '0';
+      elements.coverageNote.textContent = 'No validated coordinate cells';
+      elements.incidentRows.textContent = '0';
+      elements.incidentNote.textContent = 'No incident locations can be placed from this file';
     }
   }
 

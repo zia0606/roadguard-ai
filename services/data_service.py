@@ -188,6 +188,15 @@ def dataset_summary(df: pd.DataFrame) -> dict[str, Any]:
                for column in df.columns]
     latitude_column, longitude_column = _coordinate_column_pair(df)
     has_coordinates = bool(latitude_column and longitude_column)
+    valid_coordinate_rows = 0
+    if has_coordinates:
+        latitude_values = pd.to_numeric(df[latitude_column], errors="coerce")
+        longitude_values = pd.to_numeric(df[longitude_column], errors="coerce")
+        valid_coordinate_mask = (
+            latitude_values.between(-90, 90)
+            & longitude_values.between(-180, 180)
+        )
+        valid_coordinate_rows = int(valid_coordinate_mask.sum())
     has_segment_id = any(
         token in str(column).casefold()
         for column in df.columns
@@ -208,8 +217,9 @@ def dataset_summary(df: pd.DataFrame) -> dict[str, Any]:
         "severity_classes": len(severity),
         "weekday_audit": weekday_quality_audit(df),
         "has_coordinates": has_coordinates,
+        "valid_coordinate_rows": valid_coordinate_rows,
         "has_highway_segment_id": has_segment_id,
-        "map_ready": bool(has_coordinates),
+        "map_ready": valid_coordinate_rows > 0,
     }
 
 
@@ -275,11 +285,26 @@ def hotspot_readiness(df: pd.DataFrame) -> dict[str, Any]:
         if any(token in str(column).casefold() for token in ("highway_id", "road_segment", "corridor_id", "route_id"))
     ]
     if latitude_column and longitude_column:
+        latitude_values = pd.to_numeric(df[latitude_column], errors="coerce")
+        longitude_values = pd.to_numeric(df[longitude_column], errors="coerce")
+        valid_rows = int((
+            latitude_values.between(-90, 90)
+            & longitude_values.between(-180, 180)
+        ).sum())
+        if valid_rows:
+            return {
+                "available": True,
+                "mode": "coordinates",
+                "message": f"A latitude/longitude pair is present with {valid_rows:,} valid coordinate rows. Validate positional accuracy before interpreting hotspots.",
+                "columns": coordinate_columns,
+                "valid_coordinate_rows": valid_rows,
+            }
         return {
-            "available": True,
-            "mode": "coordinates",
-            "message": "A latitude/longitude pair is present. Validate its positional accuracy before mapping.",
+            "available": False,
+            "mode": "invalid_coordinates",
+            "message": "Latitude and longitude columns exist, but no valid coordinate pairs were found.",
             "columns": coordinate_columns,
+            "valid_coordinate_rows": 0,
         }
     if segment_columns:
         return {"available": False, "mode": "segment_only", "message": "A road-segment identifier is present, but latitude/longitude coordinates are not.", "columns": segment_columns}

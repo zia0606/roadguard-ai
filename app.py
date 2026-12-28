@@ -159,7 +159,8 @@ def analytics_api():
 def _is_reference_dataset_file() -> bool:
     """Return True only for the byte-identical CSV published in the Zenodo record."""
     try:
-        checksum = hashlib.md5(DATASET_PATH.read_bytes()).hexdigest()
+        # MD5 is used only to identify the published source file, not for security.
+        checksum = hashlib.md5(DATASET_PATH.read_bytes(), usedforsecurity=False).hexdigest()
     except OSError:
         return False
     return checksum == SOURCE_DATASET_MD5

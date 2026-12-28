@@ -389,7 +389,7 @@
       elements.legend.querySelectorAll('.legend-anchor, .legend-line').forEach((node) => {
         node.closest('span').hidden = false;
       });
-      elements.legend.querySelectorAll('.legend-incident').forEach((node) => {
+      elements.legend.querySelectorAll('.legend-incident, .legend-severity').forEach((node) => {
         node.closest('span').hidden = true;
       });
       elements.list.hidden = false;
@@ -411,7 +411,7 @@
       elements.legend.querySelectorAll('.legend-anchor, .legend-line').forEach((node) => {
         node.closest('span').hidden = true;
       });
-      elements.legend.querySelectorAll('.legend-incident').forEach((node) => {
+      elements.legend.querySelectorAll('.legend-incident, .legend-severity').forEach((node) => {
         node.closest('span').hidden = false;
       });
       renderCoordinateFeatures(payload.feature_collection);

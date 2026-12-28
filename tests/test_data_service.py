@@ -8,6 +8,7 @@ from services.data_service import (
     validate_dataset,
     weekday_quality_audit,
     hotspot_map_payload,
+    hotspot_readiness,
 )
 from tests.helpers import synthetic_accidents
 
@@ -142,3 +143,24 @@ def test_map_filter_values_are_validated():
             df,
             filters={"severity": "99"},
         )
+
+
+def test_map_readiness_requires_both_latitude_and_longitude_columns():
+    df = synthetic_accidents(1)
+    df["Latitude"] = 18.5
+
+    summary = dataset_summary(df)
+    readiness = hotspot_readiness(df)
+
+    assert summary["has_coordinates"] is False
+    assert summary["map_ready"] is False
+    assert readiness["available"] is False
+
+    df["Longitude"] = 73.8
+    summary_with_pair = dataset_summary(df)
+    readiness_with_pair = hotspot_readiness(df)
+
+    assert summary_with_pair["has_coordinates"] is True
+    assert summary_with_pair["map_ready"] is True
+    assert readiness_with_pair["available"] is True
+    assert readiness_with_pair["columns"] == ["Latitude", "Longitude"]

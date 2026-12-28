@@ -42,7 +42,7 @@ When a dataset includes a recognized latitude and longitude pair (latitude/lat a
 4. Applies the supported severity, location-type and roadside filters to that analysis view.
 5. Groups coordinates rounded to 0.001 degrees and draws one marker per coordinate cell. Marker popups show the grouped record count and severity breakdown.
 
-A coordinate cell is an approximate visual aggregation, not a claim that every event occurred at the cell centre. The API reports how many filtered rows had valid and invalid coordinates. The application does not reverse-geocode chainage or infer missing coordinates.
+A coordinate cell is an approximate visual aggregation, not a claim that every event occurred at the cell centre. Marker radius scales with the number of records in the cell; marker fill uses the most frequent severity class in that cell, with the legend showing the class colours. The API reports how many filtered rows had valid and invalid coordinates. The application does not reverse-geocode chainage or infer missing coordinates.
 
 ## Mode selection and fallback
 

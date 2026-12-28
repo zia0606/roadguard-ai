@@ -102,3 +102,31 @@ def test_hotspots_api_rejects_invalid_map_filter(monkeypatch, tmp_path):
 
     assert response.status_code == 400
     assert "Unsupported severity" in response.get_json()["error"]
+
+
+def test_hotspots_page_renders_leaflet_map_and_scope_legend(monkeypatch, tmp_path):
+    monkeypatch.setattr(app_module, "DATASET_PATH", tmp_path / "missing.csv")
+    monkeypatch.setattr(app_module, "MODEL_PATH", tmp_path / "missing.joblib")
+    monkeypatch.setattr(app_module, "METRICS_PATH", tmp_path / "missing_metrics.json")
+
+    response = app_module.app.test_client().get("/hotspots")
+    page = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert 'id="accidentCoverageMap"' in page
+    assert "leaflet@1.9.4/dist/leaflet.css" in page
+    assert "leaflet@1.9.4/dist/leaflet.js" in page
+    assert "legend-fatal" in page
+    assert "legend-no-injury" in page
+
+
+def test_hotspots_api_reports_dataset_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(app_module, "DATASET_PATH", tmp_path / "missing.csv")
+
+    response = app_module.app.test_client().get("/api/hotspots")
+
+    assert response.status_code == 404
+    payload = response.get_json()
+    assert payload["loaded"] is False
+    assert payload["mode"] == "dataset_missing"
+    assert payload["coverage_areas"] == []

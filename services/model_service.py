@@ -3,12 +3,21 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import math
+import os
+import platform
+import re
+import tempfile
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
@@ -27,13 +36,24 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 from services.data_service import (
+    CATEGORICAL_FIELDS,
+    CHAINAGE_COLUMN,
     SEVERITY_LABELS,
     TARGET_COLUMN,
-    read_csv_safely,
+    parse_csv_bytes,
     standardized_weekday_codes,
     validate_dataset,
     weekday_quality_audit,
 )
+from services.dataset_store import sha256_file, sha256_file_cached
+from services.validation import (
+    PredictionInputError,
+    UnsupportedCategoryError,
+    check_supported_categories,
+    validate_prediction_payload,
+)
+
+log = logging.getLogger(__name__)
 
 CATEGORICAL_FEATURES = [
     "day_of_week", "location_type", "roadside", "road_feature",
@@ -44,19 +64,27 @@ FEATURE_COLUMNS = CATEGORICAL_FEATURES + NUMERIC_FEATURES
 MODEL_FEATURE_SCHEMA_VERSION = "iso-weekday-v1"
 
 
+def _category_text(value: Any) -> Any:
+    """Canonical text for a categorical value; integer-valued floats become "2", not "2.0".
+
+    Without this, a code column stored as float (for example because it contains
+    blanks) would train on "2.0" while prediction requests send "2".
+    """
+    if pd.isna(value):
+        return np.nan
+    text = str(value).strip()
+    try:
+        number = float(text)
+    except ValueError:
+        return text
+    return str(int(number)) if math.isfinite(number) and number.is_integer() else text
+
+
 def build_features(source: pd.DataFrame) -> pd.DataFrame:
     """Convert source columns / prediction form fields into the model feature schema."""
     frame = pd.DataFrame(index=source.index)
-    mapping = {
-        "day_of_week": "Day_of_Week",
-        "location_type": "Accident_Location_A",
-        "roadside": "Accident_Location_A_Chainage_km_RoadSide",
-        "road_feature": "Road_Feature_E",
-        "road_condition": "Road_Condition_F",
-        "weather": "Weather_Conditions_H",
-        "vehicle_type": "Vehicle_Type_Involved_J_V1",
-        "chainage_km": "Accident_Location_A_Chainage_km",
-    }
+    mapping = {field: column for field, (column, _labels) in CATEGORICAL_FIELDS.items()}
+    mapping["chainage_km"] = CHAINAGE_COLUMN
     for output, column in mapping.items():
         frame[output] = source[column] if column in source.columns else np.nan
 
@@ -68,7 +96,7 @@ def build_features(source: pd.DataFrame) -> pd.DataFrame:
 
     for column in CATEGORICAL_FEATURES:
         frame[column] = frame[column].astype("object").where(frame[column].notna(), np.nan)
-        frame[column] = frame[column].map(lambda value: str(value).strip() if pd.notna(value) else np.nan)
+        frame[column] = frame[column].map(_category_text)
     for column in NUMERIC_FEATURES:
         frame[column] = pd.to_numeric(frame[column], errors="coerce")
     return frame[FEATURE_COLUMNS]
@@ -95,6 +123,38 @@ def _build_pipeline() -> Pipeline:
     return Pipeline([("preprocessor", preprocessor), ("classifier", classifier)])
 
 
+class TrainingDataError(ValueError):
+    """The dataset cannot be used to train a model. The message is safe to show to users."""
+
+
+def training_eligibility(df: pd.DataFrame, test_size: float = 0.20) -> tuple[bool, str]:
+    """Can a stratified model be trained on *df*? Checked separately from upload validity."""
+    missing = validate_dataset(df)
+    if missing:
+        return False, "Dataset is missing required columns: " + ", ".join(missing)
+    unique = df.drop_duplicates(keep="first")
+    target = pd.to_numeric(unique[TARGET_COLUMN], errors="coerce")
+    target = target[target.notna() & target.isin(list(SEVERITY_LABELS))]
+    counts = target.value_counts()
+    if len(counts) < 2 or counts.min() < 2:
+        return False, "At least two severity classes with two or more unique rows each are required for stratified testing."
+    total = int(len(target))
+    n_test = math.ceil(test_size * total)
+    n_train = math.floor((1 - test_size) * total)
+    if n_test < len(counts) or n_train < len(counts):
+        return False, f"{total} unique labelled rows are too few for a stratified {round((1 - test_size) * 100)}/{round(test_size * 100)} split across {len(counts)} classes."
+    return True, "The dataset has enough labelled rows and severity classes to train a model."
+
+
+def _write_json_atomic_text(path: Path, text: str) -> Path:
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    with os.fdopen(handle, "w", encoding="utf-8") as out:
+        out.write(text)
+        out.flush()
+        os.fsync(out.fileno())
+    return Path(name)
+
+
 def train_model(
     dataset_path: str | Path,
     model_path: str | Path,
@@ -102,11 +162,16 @@ def train_model(
     test_size: float = 0.20,
 ) -> dict[str, Any]:
     dataset_path, model_path, metrics_path = Path(dataset_path), Path(model_path), Path(metrics_path)
-    df = read_csv_safely(dataset_path)
+    if not dataset_path.is_file():
+        raise FileNotFoundError(f"Dataset not found: {dataset_path}")
+    # Hash and parse the same bytes so the recorded identity is exactly what was trained on.
+    dataset_bytes = dataset_path.read_bytes()
+    dataset_sha256 = hashlib.sha256(dataset_bytes).hexdigest()
+    df = parse_csv_bytes(dataset_bytes)
     weekday_audit = weekday_quality_audit(df)
-    missing = validate_dataset(df)
-    if missing:
-        raise ValueError("Dataset is missing required columns: " + ", ".join(missing))
+    eligible, reason = training_eligibility(df, test_size)
+    if not eligible:
+        raise TrainingDataError(reason)
 
     raw_rows = int(len(df))
     duplicate_rows_removed = int(df.duplicated().sum())
@@ -117,14 +182,15 @@ def train_model(
     valid = y.notna() & y.isin(list(SEVERITY_LABELS))
     df = df.loc[valid].copy()
     y = y.loc[valid].astype(int)
-    counts = y.value_counts()
-    if len(counts) < 2 or counts.min() < 2:
-        raise ValueError("At least two severity classes with two or more rows each are required for stratified testing.")
 
     X = build_features(df)
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=42, stratify=y
-    )
+    try:
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=test_size, random_state=42, stratify=y
+        )
+    except ValueError as exc:
+        log.warning("Stratified split failed: %s", exc)
+        raise TrainingDataError("The dataset cannot be split into stratified training and test sets.") from exc
     pipeline = _build_pipeline()
     pipeline.fit(X_train, y_train)
     predicted = pipeline.predict(X_test)
@@ -150,7 +216,6 @@ def train_model(
 
     model_path.parent.mkdir(parents=True, exist_ok=True)
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, model_path)
 
     metrics: dict[str, Any] = {
         "trained": True,
@@ -158,7 +223,15 @@ def train_model(
         "target": TARGET_COLUMN,
         "feature_schema_version": MODEL_FEATURE_SCHEMA_VERSION,
         "dataset_file": dataset_path.name,
-        "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+        "dataset_sha256": dataset_sha256,
+        "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "environment": {
+            "python": platform.python_version(),
+            "scikit_learn": sklearn.__version__,
+            "pandas": pd.__version__,
+            "numpy": np.__version__,
+            "joblib": joblib.__version__,
+        },
         "weekday_audit": weekday_audit,
         "validation_protocol": "Stratified random 80/20 holdout; random_state=42; exact repeated rows removed before splitting.",
         "majority_baseline": majority_baseline,
@@ -192,48 +265,143 @@ def train_model(
             "The output is an academic decision-support estimate, not a real-time safety warning.",
         ],
     }
-    with metrics_path.open("w", encoding="utf-8") as file:
-        json.dump(metrics, file, indent=2)
+
+    # Write both artifacts to temporary files first, then swap them in. The report
+    # records the model file's SHA-256, so a model/report pair that was only
+    # half-replaced is detected as stale instead of being served.
+    model_tmp = metrics_tmp = None
+    try:
+        handle, name = tempfile.mkstemp(dir=model_path.parent, prefix=f".{model_path.name}.", suffix=".tmp")
+        os.close(handle)
+        model_tmp = Path(name)
+        joblib.dump(pipeline, model_tmp)
+        metrics["model_sha256"] = sha256_file(model_tmp)
+        metrics_tmp = _write_json_atomic_text(metrics_path, json.dumps(metrics, indent=2))
+        os.replace(model_tmp, model_path)
+        model_tmp = None
+        os.replace(metrics_tmp, metrics_path)
+        metrics_tmp = None
+    finally:
+        for leftover in (model_tmp, metrics_tmp):
+            if leftover is not None:
+                Path(leftover).unlink(missing_ok=True)
     return metrics
 
 
 def load_metrics(metrics_path: str | Path) -> dict[str, Any] | None:
+    """Return the training report, or None if it is missing, unreadable or not a JSON object."""
     path = Path(metrics_path)
     if not path.exists():
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
         return None
+    return data if isinstance(data, dict) else None
 
 
-def model_is_current(model_path: str | Path, metrics_path: str | Path) -> bool:
-    """Check that a saved model was trained with the active feature schema."""
-    if not Path(model_path).exists():
-        return False
+@dataclass(frozen=True)
+class ModelFreshness:
+    current: bool
+    reason: str
+    message: str
+
+
+_FRESHNESS_MESSAGES = {
+    "current": "The model was trained on the active dataset.",
+    "model_missing": "No trained model file was found.",
+    "metrics_missing": "The training report is missing.",
+    "metrics_invalid": "The training report could not be read.",
+    "training_incomplete": "The training report does not record a completed training run.",
+    "schema_mismatch": "The saved model uses an older feature mapping.",
+    "dataset_hash_missing": "The training report does not record which dataset the model was trained on.",
+    "dataset_unavailable": "There is no active dataset to compare the model against.",
+    "dataset_changed": "The active dataset has changed since this model was trained.",
+    "model_mismatch": "The model file does not match its training report.",
+}
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def model_freshness(model_path: str | Path, metrics_path: str | Path, dataset_path: str | Path | None) -> ModelFreshness:
+    """Decide whether the saved model may be used with the active dataset.
+
+    All of these must hold: model file exists; report exists and parses; training
+    completed; feature schema matches; the report names a dataset SHA-256; that
+    SHA-256 equals the active dataset's; the model file matches the SHA-256 in
+    the report. *dataset_path* is required on purpose: omitting it must not be
+    a way to skip the dataset check.
+    """
+
+    def result(reason: str) -> ModelFreshness:
+        return ModelFreshness(reason == "current", reason, _FRESHNESS_MESSAGES[reason])
+
+    model_path, metrics_path = Path(model_path), Path(metrics_path)
+    if not model_path.is_file():
+        return result("model_missing")
+    if not metrics_path.exists():
+        return result("metrics_missing")
     metrics = load_metrics(metrics_path)
-    return bool(
-        metrics
-        and metrics.get("trained") is True
-        and metrics.get("feature_schema_version") == MODEL_FEATURE_SCHEMA_VERSION
-    )
+    if metrics is None:
+        return result("metrics_invalid")
+    if metrics.get("trained") is not True:
+        return result("training_incomplete")
+    if metrics.get("feature_schema_version") != MODEL_FEATURE_SCHEMA_VERSION:
+        return result("schema_mismatch")
+    recorded_dataset = metrics.get("dataset_sha256")
+    if not isinstance(recorded_dataset, str) or not _SHA256.match(recorded_dataset):
+        return result("dataset_hash_missing")
+    if dataset_path is None or not Path(dataset_path).is_file():
+        return result("dataset_unavailable")
+    try:
+        active_hash = sha256_file(Path(dataset_path))
+    except OSError:
+        return result("dataset_unavailable")
+    if active_hash != recorded_dataset:
+        return result("dataset_changed")
+    recorded_model = metrics.get("model_sha256")
+    try:
+        model_hash = sha256_file_cached(model_path)
+    except OSError:
+        return result("model_missing")
+    if not isinstance(recorded_model, str) or recorded_model != model_hash:
+        return result("model_mismatch")
+    return result("current")
 
 
-def predict_one(payload: dict[str, Any], model_path: str | Path) -> dict[str, Any]:
+def model_is_current(model_path: str | Path, metrics_path: str | Path, dataset_path: str | Path | None) -> bool:
+    """True only if the saved model is valid AND was trained on *dataset_path*."""
+    return model_freshness(model_path, metrics_path, dataset_path).current
+
+
+def trained_categories(pipeline: Pipeline) -> dict[str, set[str]]:
+    """Category values the fitted encoder saw during training, per categorical feature."""
+    encoder = pipeline.named_steps["preprocessor"].named_transformers_["categorical"].named_steps["onehot"]
+    return {name: {str(v) for v in values} for name, values in zip(CATEGORICAL_FEATURES, encoder.categories_)}
+
+
+def predict_one(payload: Any, model_path: str | Path) -> dict[str, Any]:
+    """Validate *payload* and classify it.
+
+    Raises PredictionInputError (malformed / out of domain),
+    UnsupportedCategoryError (documented code the model never saw) or
+    FileNotFoundError (no model). Freshness against the dataset is checked by the caller.
+    """
+    cleaned = validate_prediction_payload(payload)
     path = Path(model_path)
     if not path.exists():
         raise FileNotFoundError("The model has not been trained yet.")
     pipeline: Pipeline = joblib.load(path)
+    check_supported_categories(cleaned, trained_categories(pipeline))
     raw = pd.DataFrame([{
-        "Day_of_Week": payload.get("day_of_week"),
-        "Time_of_Accident": payload.get("time_of_accident"),
-        "Accident_Location_A": payload.get("location_type"),
-        "Accident_Location_A_Chainage_km": payload.get("chainage_km"),
-        "Accident_Location_A_Chainage_km_RoadSide": payload.get("roadside"),
-        "Road_Feature_E": payload.get("road_feature"),
-        "Road_Condition_F": payload.get("road_condition"),
-        "Weather_Conditions_H": payload.get("weather"),
-        "Vehicle_Type_Involved_J_V1": payload.get("vehicle_type"),
+        "Day_of_Week": cleaned["day_of_week"],
+        "Time_of_Accident": cleaned["time_of_accident"],
+        "Accident_Location_A": cleaned["location_type"],
+        CHAINAGE_COLUMN: cleaned["chainage_km"],
+        "Accident_Location_A_Chainage_km_RoadSide": cleaned["roadside"],
+        "Road_Feature_E": cleaned["road_feature"],
+        "Road_Condition_F": cleaned["road_condition"],
+        "Weather_Conditions_H": cleaned["weather"],
+        "Vehicle_Type_Involved_J_V1": cleaned["vehicle_type"],
     }])
     features = build_features(raw)
     predicted = int(pipeline.predict(features)[0])

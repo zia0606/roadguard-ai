@@ -39,7 +39,7 @@ def test_training_saves_model_and_metrics(tmp_path):
     assert len(metrics["dataset_sha256"]) == 64
     assert metrics["weekday_audit"]["available"] is True
     assert metrics["feature_schema_version"] == "iso-weekday-v1"
-    assert model_is_current(model_path, metrics_path) is True
+    assert model_is_current(model_path, metrics_path, data_path) is True
     assert len(metrics["confusion_matrix"]) == 4
     assert set(metrics["class_labels"]).issubset(metrics["classification_report"])
     for label in metrics["class_labels"]:
@@ -62,4 +62,4 @@ def test_legacy_model_is_not_considered_current(tmp_path):
     model_path.write_bytes(b"legacy-model-placeholder")
     metrics_path.write_text(json.dumps({"trained": True, "accuracy": 0.8}), encoding="utf-8")
 
-    assert model_is_current(model_path, metrics_path) is False
+    assert model_is_current(model_path, metrics_path, tmp_path / "any.csv") is False

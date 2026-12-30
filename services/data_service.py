@@ -1,6 +1,7 @@
 """CSV loading, validation and descriptive summaries for RoadGuard AI."""
 from __future__ import annotations
 
+import io
 from pathlib import Path
 from typing import Any
 
@@ -57,18 +58,47 @@ VEHICLE_LABELS = {
 }
 
 
+CHAINAGE_COLUMN = "Accident_Location_A_Chainage_km"
+TIME_COLUMN = "Time_of_Accident"
+
+# Single source of truth for the categorical model inputs:
+#   model/prediction field -> (source CSV column, documented codebook).
+# Upload validation, prediction validation and build_features all read this table.
+CATEGORICAL_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
+    "day_of_week": ("Day_of_Week", DAY_LABELS),
+    "location_type": ("Accident_Location_A", LOCATION_LABELS),
+    "roadside": ("Accident_Location_A_Chainage_km_RoadSide", ROADSIDE_LABELS),
+    "road_feature": ("Road_Feature_E", ROAD_FEATURE_LABELS),
+    "road_condition": ("Road_Condition_F", ROAD_CONDITION_LABELS),
+    "weather": ("Weather_Conditions_H", WEATHER_LABELS),
+    "vehicle_type": ("Vehicle_Type_Involved_J_V1", VEHICLE_LABELS),
+}
+# Optional source column with the same codebook; excluded from the model because it is mostly empty.
+SECOND_VEHICLE_COLUMN = "Vehicle_Type_Involved_J_V2"
+
+SOURCE_ENCODINGS = ("utf-8-sig", "utf-8", "cp1252", "latin1")
+
+
+def parse_csv_bytes(data: bytes) -> pd.DataFrame:
+    """Parse CSV bytes with common encodings; raise ValueError on failure.
+
+    pandas parser errors (ParserError, EmptyDataError) are ValueError subclasses.
+    """
+    last_error: Exception | None = None
+    for encoding in SOURCE_ENCODINGS:
+        try:
+            return pd.read_csv(io.BytesIO(data), encoding=encoding, low_memory=False)
+        except UnicodeDecodeError as exc:
+            last_error = exc
+    raise ValueError(f"Could not decode CSV file: {last_error}")
+
+
 def read_csv_safely(path: str | Path) -> pd.DataFrame:
     """Read a CSV with common encodings; raise a useful error on failure."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Dataset not found: {path}")
-    last_error: Exception | None = None
-    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin1"):
-        try:
-            return pd.read_csv(path, encoding=encoding, low_memory=False)
-        except UnicodeDecodeError as exc:
-            last_error = exc
-    raise ValueError(f"Could not decode CSV file: {last_error}")
+    return parse_csv_bytes(path.read_bytes())
 
 
 def validate_dataset(df: pd.DataFrame) -> list[str]:
@@ -375,6 +405,10 @@ STUDY_AREA_COVERAGE = [
 ]
 
 
+class MapFilterError(ValueError):
+    """A map filter value is not valid. The message is written by this project and is safe to show."""
+
+
 def _coordinate_column_pair(df: pd.DataFrame) -> tuple[str | None, str | None]:
     """Find a conventional latitude/longitude pair without guessing other fields."""
     lookup = {str(column).strip().casefold(): str(column) for column in df.columns}
@@ -400,11 +434,11 @@ def _map_filter_frame(df: pd.DataFrame, filters: dict[str, Any] | None) -> tuple
         try:
             value = int(raw_value)
         except (TypeError, ValueError) as exc:
-            raise ValueError(f"Invalid {filter_name} filter.") from exc
+            raise MapFilterError(f"Invalid {filter_name} filter.") from exc
         if value not in allowed_values:
-            raise ValueError(f"Unsupported {filter_name} filter value: {value}.")
+            raise MapFilterError(f"Unsupported {filter_name} filter value: {value}.")
         if column not in filtered.columns:
-            raise ValueError(f"The dataset does not contain {column}, required for this filter.")
+            raise MapFilterError(f"The dataset does not contain {column}, required for this filter.")
         numeric_values = pd.to_numeric(filtered[column], errors="coerce")
         filtered = filtered.loc[numeric_values.eq(value)].copy()
         applied[filter_name] = value

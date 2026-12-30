@@ -12,7 +12,11 @@ async function checkPredictionReadiness() {
     showNotice(predictionMessage, 'Model is ready. Complete all fields to classify the recorded-severity category.', 'success');
   } else {
     status.textContent = 'Model not trained';
-    showNotice(predictionMessage, 'Train the model from Model Evaluation after uploading the dataset.', 'info');
+    if (result.model_file_present && result.freshness) {
+      showNotice(predictionMessage, 'The saved model cannot be used: ' + result.freshness.message + ' Retrain it from Model Evaluation.', 'warning');
+    } else {
+      showNotice(predictionMessage, 'Train the model from Model Evaluation after uploading the dataset.', 'info');
+    }
   }
 }
 
@@ -30,7 +34,12 @@ if (scenarioForm) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values)
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Prediction could not be generated.');
+      if (!response.ok) {
+        const fieldProblems = Array.isArray(result.errors)
+          ? result.errors.map(item => (item.field ? item.field.replace(/_/g, ' ') + ': ' : '') + item.message).join(' ')
+          : '';
+        throw new Error(fieldProblems || result.error || 'Prediction could not be generated.');
+      }
       predictionResult.replaceChildren();
       const title = document.createElement('h2');
       title.textContent = 'Predicted recorded severity: ' + result.predicted_label;

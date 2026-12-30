@@ -24,6 +24,7 @@ def upload(client, headers=None, content=None):
         data={"dataset": (io.BytesIO(content or csv_bytes(synthetic_accidents(5))), "d.csv")},
         content_type="multipart/form-data",
         headers=headers or {},
+        base_url=LOCAL,  # a server really listening on 127.0.0.1:5000
     )
 
 
@@ -40,7 +41,7 @@ def test_same_origin_upload_is_accepted(bare_env, origin):
 
 
 def test_same_origin_train_is_accepted(env):
-    response = env.client.post("/api/model/train", headers={"Origin": LOCAL, "Sec-Fetch-Site": "same-origin"})
+    response = env.client.post("/api/model/train", headers={"Origin": LOCAL, "Sec-Fetch-Site": "same-origin"}, base_url=LOCAL)
     assert response.status_code == 200
 
 
@@ -118,6 +119,33 @@ def test_trusted_origins_can_be_configured_and_do_not_come_from_the_request(bare
     assert upload(bare_env.client, {"Origin": "http://roadguard.test:8080"}).status_code == 200
     assert upload(bare_env.client, {"Origin": "http://other.test"}).status_code == 200
     assert upload(bare_env.client, {"Origin": LOCAL}).status_code == 403  # default no longer trusted
+
+
+def test_origin_of_the_port_the_server_is_really_listening_on_is_trusted(bare_env):
+    """Running on another port (flask run -p 8000, ROADGUARD_PORT unset) must not lock the UI out."""
+    ok = upload(bare_env.client, {"Origin": "http://127.0.0.1:8123"}, None)  # helper pins :5000 ...
+    assert ok.status_code == 403                                             # ... so :8123 is foreign there
+    response = bare_env.client.post(
+        "/api/dataset/upload", base_url="http://127.0.0.1:8123", headers={"Origin": "http://127.0.0.1:8123"},
+        data={"dataset": (io.BytesIO(csv_bytes(synthetic_accidents(5))), "d.csv")}, content_type="multipart/form-data",
+    )
+    assert response.status_code == 200
+    assert upload(bare_env.client, {"Origin": "http://localhost:5000"}).status_code == 200
+
+
+def test_the_listening_port_trusts_only_loopback_names_never_the_host_header(bare_env):
+    for host in ("evil.example", "127.0.0.1.evil.example", "localhost.evil.example"):
+        response = bare_env.client.post(
+            "/api/dataset/upload", base_url=f"http://{host}:8123", headers={"Origin": f"http://{host}:8123"},
+            data={"dataset": (io.BytesIO(csv_bytes(synthetic_accidents(5))), "d.csv")}, content_type="multipart/form-data",
+        )
+        assert response.status_code == 403, host
+    assert not (bare_env.data_dir / "uploads").exists()
+
+
+def test_rejection_message_explains_how_to_fix_a_legitimate_mismatch(bare_env):
+    body = upload(bare_env.client, {"Origin": FOREIGN}).get_json()
+    assert "ROADGUARD_TRUSTED_ORIGINS" in body["hint"] and body["code"] == "cross_origin_blocked"
 
 
 def test_trusted_origins_follow_the_configured_port(monkeypatch):

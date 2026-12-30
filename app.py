@@ -88,15 +88,32 @@ def run_options(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
 app.debug = run_options()["debug"]
 
 
-def trusted_origins(environ: Mapping[str, str] | None = None) -> set[str]:
-    """Origins allowed to make state-changing requests. Never derived from the Host header."""
+def trusted_origins(environ: Mapping[str, str] | None = None, server_port: int | None = None) -> set[str]:
+    """Origins allowed to make state-changing requests.
+
+    ROADGUARD_TRUSTED_ORIGINS (comma-separated) replaces the defaults entirely. Otherwise the
+    trusted origins are http://127.0.0.1 and http://localhost on the configured port and on
+    *server_port*, the port the server socket is really listening on. Neither is ever taken
+    from the request's Host header, which a remote page can influence.
+    """
     environ = os.environ if environ is None else environ
     configured = environ.get("ROADGUARD_TRUSTED_ORIGINS", "")
     items = [item.strip().rstrip("/").lower() for item in configured.split(",") if item.strip()]
     if items:
         return set(items)
-    port = run_options(environ)["port"]
-    return {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+    ports = {run_options(environ)["port"]}
+    if server_port:
+        ports.add(server_port)
+    return {f"http://{host}:{port}" for port in ports for host in ("127.0.0.1", "localhost")}
+
+
+def _listening_port() -> int | None:
+    """Port of the server socket (WSGI SERVER_PORT), not derived from the Host header."""
+    try:
+        port = int(request.environ.get("SERVER_PORT", ""))
+    except (TypeError, ValueError):
+        return None
+    return port if 1 <= port <= 65535 else None
 
 
 @app.before_request
@@ -107,14 +124,19 @@ def reject_cross_origin_writes():
     if site is not None and site.lower() not in {"same-origin", "none"}:
         return _cross_origin_response()
     origin = request.headers.get("Origin")
-    if origin is not None and origin.strip().rstrip("/").lower() not in trusted_origins():
+    if origin is not None and origin.strip().rstrip("/").lower() not in trusted_origins(server_port=_listening_port()):
         return _cross_origin_response()
     return None
 
 
 def _cross_origin_response():
     app.logger.warning("Rejected cross-origin %s %s (Origin=%r)", request.method, request.path, request.headers.get("Origin"))
-    return jsonify({"error": "Cross-origin requests are not allowed for this action.", "code": "cross_origin_blocked"}), 403
+    return jsonify({
+        "error": "Cross-origin requests are not allowed for this action.",
+        "code": "cross_origin_blocked",
+        "hint": "Open RoadGuard at http://127.0.0.1:<port> or http://localhost:<port> of the running server. "
+                "To allow another address, set ROADGUARD_TRUSTED_ORIGINS (see README).",
+    }), 403
 
 
 # --------------------------------------------------------------------------- dataset access

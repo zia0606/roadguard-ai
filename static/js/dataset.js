@@ -51,12 +51,25 @@ function renderWeekdayAudit(summary) {
     + (invalidCount ? ' Unparsed dates: ' + invalidCount.toLocaleString('en-IN') + '.' : '');
 }
 
+function describeIssues(result) {
+  const issues = Array.isArray(result.issues) ? result.issues : [];
+  const lines = issues.slice(0, 4).map(issue => {
+    const where = issue.column ? issue.column + ': ' : '';
+    const examples = issue.examples && issue.examples.length ? ', e.g. ' + issue.examples.join(', ') : '';
+    const count = issue.count ? ' (' + Number(issue.count).toLocaleString('en-IN') + ' rows' + examples + ')' : '';
+    return where + issue.message + count;
+  });
+  const more = issues.length > 4 ? ' …and ' + (issues.length - 4) + ' more problems.' : '';
+  return lines.length ? ' ' + lines.join(' ') + more : '';
+}
+
 function renderSummary(summary) {
   document.getElementById('datasetRows').textContent = Number(summary.rows).toLocaleString('en-IN');
   document.getElementById('datasetColumns').textContent = summary.column_count;
   document.getElementById('datasetDuplicates').textContent = Number(summary.duplicate_rows).toLocaleString('en-IN');
   document.getElementById('datasetMissing').textContent = Number(summary.missing_cell_count).toLocaleString('en-IN');
-  document.getElementById('datasetStateTag').textContent = 'Dataset connected';
+  const source = summary.active_dataset;
+  document.getElementById('datasetStateTag').textContent = source && source.kind === 'upload' ? 'Uploaded dataset active' : 'Dataset connected';
   const body = document.getElementById('columnTable');
   body.replaceChildren();
   summary.columns.forEach(column => {
@@ -94,7 +107,14 @@ async function refreshDataset() {
   if (summary.loaded) {
     renderSummary(summary);
     await loadPreview();
-    showNotice(uploadMessage, 'Dataset is available locally. You can inspect it or train the model.', 'success');
+    const source = summary.active_dataset;
+    if (source && source.warning) {
+      showNotice(uploadMessage, source.warning, 'warning');
+    } else if (source && source.kind === 'upload') {
+      showNotice(uploadMessage, 'Using your uploaded file (' + source.label + '). The original dataset file is unchanged.', 'success');
+    } else {
+      showNotice(uploadMessage, 'Dataset is available locally. You can inspect it or train the model.', 'success');
+    }
   }
 }
 
@@ -112,12 +132,16 @@ if (uploadForm) {
       const response = await fetch('/api/dataset/upload', { method: 'POST', body: formData });
       const result = await response.json();
       if (!response.ok) {
-        const details = result.missing_columns?.length ? ' Missing columns: ' + result.missing_columns.join(', ') : '';
-        throw new Error((result.error || 'Upload failed.') + details);
+        const details = describeIssues(result)
+          || (result.missing_columns?.length ? ' Missing columns: ' + result.missing_columns.join(', ') : '');
+        throw new Error((result.error || 'Upload failed.') + details + ' Nothing was changed.');
       }
       renderSummary(result.summary);
       await loadPreview();
-      showNotice(uploadMessage, 'Success: ' + Number(result.summary.rows).toLocaleString('en-IN') + ' raw rows loaded; ' + Number(result.summary.analysis_rows).toLocaleString('en-IN') + ' unique rows available for analysis.', 'success');
+      showNotice(uploadMessage, 'Success: ' + Number(result.summary.rows).toLocaleString('en-IN') + ' raw rows loaded; ' + Number(result.summary.analysis_rows).toLocaleString('en-IN') + ' unique rows available for analysis.'
+        + (result.warnings?.length ? ' ' + result.warnings.length + ' data-quality note(s): ' + result.warnings[0].column + ' ' + result.warnings[0].message : '')
+        + (result.training && !result.training.eligible ? ' Not yet usable for training: ' + result.training.message : '')
+        + (result.model_note ? ' ' + result.model_note : ''), 'success');
       fileInput.value = '';
     } catch (error) {
       showNotice(uploadMessage, error.message, 'error');

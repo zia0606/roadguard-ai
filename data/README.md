@@ -17,3 +17,8 @@ Download automatically from the project root with:
 Or download the CSV manually from Zenodo and rename it to road_accidents.csv.
 
 The CSV itself is not committed to this Git repository. This keeps the repository lightweight and ensures the original dataset attribution remains visible.
+
+Other files in this folder are created by the app and are also not committed:
+
+- `uploads/` holds datasets uploaded through the Dataset explorer, each under a generated name. Uploads never overwrite `road_accidents.csv`.
+- `active_dataset.json` records which upload is active. Delete it to go back to the official dataset.

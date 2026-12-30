@@ -117,7 +117,8 @@ async function loadModelStatus() {
     renderMetrics(result.metrics);
     showNotice(trainingMessage, 'Model trained using ' + Number(result.metrics.rows_used).toLocaleString('en-IN') + ' unique, labelled records; ' + Number(result.metrics.duplicate_rows_removed).toLocaleString('en-IN') + ' exact repeated rows were excluded.', 'success');
   } else if (result.model_file_present) {
-    showNotice(trainingMessage, 'A saved model uses an older feature mapping and cannot be used for prediction. Run the training experiment again to rebuild it.', 'warning');
+    const why = result.freshness && result.freshness.message ? result.freshness.message : 'It does not match the current dataset or feature mapping.';
+    showNotice(trainingMessage, 'The saved model cannot be used for prediction. ' + why + ' Run the training experiment again to rebuild it.', 'warning');
   } else {
     showNotice(trainingMessage, 'No trained model yet. Upload and inspect the CSV, then train the model here.', 'info');
   }

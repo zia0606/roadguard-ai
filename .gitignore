@@ -10,8 +10,15 @@ venv/
 
 data/road_accidents.csv
 data/road_accidents_upload.tmp
+# Uploaded datasets, the active-dataset pointer and atomic-write temporaries
+data/uploads/
+data/active_dataset.json
+data/*.part
+data/*.tmp
 models/*.joblib
+models/*.tmp
 reports/*.json
+reports/*.tmp
 
 .DS_Store
 Thumbs.db

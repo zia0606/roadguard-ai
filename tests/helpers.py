@@ -24,3 +24,7 @@ def synthetic_accidents(rows_per_class=12):
                 "Vehicle_Type_Involved_J_V2": None if index % 4 else 6,
             })
     return pd.DataFrame(rows)
+
+
+def csv_bytes(df: pd.DataFrame) -> bytes:
+    return df.to_csv(index=False).encode("utf-8")
